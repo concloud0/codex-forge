@@ -1,0 +1,1639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Codex Forge</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --canvas: var(--color-background-secondary, #f4f5f7);
+      --surface: var(--color-background-primary, #ffffff);
+      --surface-subtle: #e9ecf0;
+      --surface-subtle: color-mix(in srgb, var(--color-background-primary, #ffffff) 92%, var(--ink-1));
+      --surface-hover: #dfe4ea;
+      --surface-hover: color-mix(in srgb, var(--surface-subtle) 92%, var(--ink-1));
+      --border-hairline: #d9dee5;
+      --border-hairline: color-mix(in srgb, var(--color-border-secondary, #d9dee5) 88%, var(--ink-1));
+      --border-strong: var(--color-border-primary, #c7ced8);
+      --ink-1: var(--color-text-primary, #17191d);
+      --ink-2: var(--color-text-secondary, #5c6470);
+      --ink-3: var(--color-text-tertiary, #737d8b);
+      --accent: var(--color-text-info, #1558b0);
+      --accent-soft: #edf4ff;
+      --accent-hover: #dceaff;
+      --accent-ring: rgba(21, 88, 176, 0.2);
+      --ok: var(--color-text-success, #087a59);
+      --ok-soft: #eaf8f2;
+      --warn: var(--color-text-warning, #9a5b00);
+      --warn-soft: #fff6e5;
+      --err: var(--color-text-danger, #b4232a);
+      --err-soft: #fff0f0;
+      --err-hover: #ffe2e2;
+      --review: #6346a5;
+      --review-soft: #f2effb;
+      --btn-primary-bg: #20242a;
+      --btn-primary-fg: #ffffff;
+      --btn-primary-hover: #30353d;
+      --focus-ring: rgba(21, 88, 176, 0.5);
+      --focus-ring-soft: rgba(21, 88, 176, 0.18);
+      --seg-hover: rgba(255, 255, 255, 0.7);
+      --seg-active-bg: var(--surface);
+      --option-bg: var(--surface);
+      --option-fg: var(--ink-1);
+      --option-disabled-fg: var(--ink-3);
+      --badge-meta-bg: transparent;
+      --shadow-card: none;
+      --shadow-pill: inset 0 0 0 1px var(--border-hairline);
+      --shadow-chip: none;
+      --font: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      --radius-lg: 10px;
+      --radius-md: 7px;
+      --radius-sm: 5px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      html:not([data-theme]) {
+        color-scheme: dark;
+        --canvas: var(--color-background-secondary, #13161b);
+        --surface: var(--color-background-primary, #1d2128);
+        --surface-subtle: #282e37;
+        --surface-subtle: color-mix(in srgb, var(--color-background-primary, #1d2128) 88%, var(--ink-1));
+        --surface-hover: #343c49;
+        --surface-hover: color-mix(in srgb, var(--surface-subtle) 92%, var(--ink-1));
+        --border-hairline: #414a57;
+        --border-hairline: color-mix(in srgb, var(--color-border-secondary, #414a57) 88%, var(--ink-1));
+        --border-strong: var(--color-border-primary, #566171);
+        --ink-1: var(--color-text-primary, #edf1f5);
+        --ink-2: var(--color-text-secondary, #b4bdc9);
+        --ink-3: var(--color-text-tertiary, #8994a3);
+        --accent: var(--color-text-info, #8fc0ff);
+        --accent-soft: rgba(83, 145, 232, 0.2);
+        --accent-hover: rgba(83, 145, 232, 0.3);
+        --accent-ring: rgba(143, 192, 255, 0.38);
+        --ok: var(--color-text-success, #70d4ad);
+        --ok-soft: rgba(26, 164, 117, 0.18);
+        --warn: var(--color-text-warning, #f0c36d);
+        --warn-soft: rgba(196, 137, 38, 0.18);
+        --err: var(--color-text-danger, #ff9b9b);
+        --err-soft: rgba(214, 72, 72, 0.2);
+        --err-hover: rgba(214, 72, 72, 0.3);
+        --review: #d2c5ff;
+        --review-soft: rgba(139, 111, 224, 0.2);
+        --btn-primary-bg: #eef1f5;
+        --btn-primary-fg: #16191e;
+        --btn-primary-hover: #ffffff;
+        --focus-ring: rgba(143, 192, 255, 0.82);
+        --focus-ring-soft: rgba(143, 192, 255, 0.36);
+        --seg-hover: rgba(255, 255, 255, 0.08);
+        --seg-active-bg: #394352;
+        --option-bg: #20252d;
+        --option-fg: #edf1f5;
+        --option-disabled-fg: #8994a3;
+        --badge-meta-bg: transparent;
+        --shadow-card: none;
+        --shadow-pill: inset 0 0 0 1px var(--border-hairline);
+        --shadow-chip: none;
+      }
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --canvas: var(--color-background-secondary, #13161b);
+      --surface: var(--color-background-primary, #1d2128);
+      --surface-subtle: #282e37;
+      --surface-subtle: color-mix(in srgb, var(--color-background-primary, #1d2128) 88%, var(--ink-1));
+      --surface-hover: #343c49;
+      --surface-hover: color-mix(in srgb, var(--surface-subtle) 92%, var(--ink-1));
+      --border-hairline: #414a57;
+      --border-hairline: color-mix(in srgb, var(--color-border-secondary, #414a57) 88%, var(--ink-1));
+      --border-strong: var(--color-border-primary, #566171);
+      --ink-1: var(--color-text-primary, #edf1f5);
+      --ink-2: var(--color-text-secondary, #b4bdc9);
+      --ink-3: var(--color-text-tertiary, #8994a3);
+      --accent: var(--color-text-info, #8fc0ff);
+      --accent-soft: rgba(83, 145, 232, 0.2);
+      --accent-hover: rgba(83, 145, 232, 0.3);
+      --accent-ring: rgba(143, 192, 255, 0.38);
+      --ok: var(--color-text-success, #70d4ad);
+      --ok-soft: rgba(26, 164, 117, 0.18);
+      --warn: var(--color-text-warning, #f0c36d);
+      --warn-soft: rgba(196, 137, 38, 0.18);
+      --err: var(--color-text-danger, #ff9b9b);
+      --err-soft: rgba(214, 72, 72, 0.2);
+      --err-hover: rgba(214, 72, 72, 0.3);
+      --review: #d2c5ff;
+      --review-soft: rgba(139, 111, 224, 0.2);
+      --btn-primary-bg: #eef1f5;
+      --btn-primary-fg: #16191e;
+      --btn-primary-hover: #ffffff;
+      --focus-ring: rgba(143, 192, 255, 0.82);
+      --focus-ring-soft: rgba(143, 192, 255, 0.36);
+      --seg-hover: rgba(255, 255, 255, 0.08);
+      --seg-active-bg: #394352;
+      --option-bg: #20252d;
+      --option-fg: #edf1f5;
+      --option-disabled-fg: #8994a3;
+      --badge-meta-bg: transparent;
+      --shadow-card: none;
+      --shadow-pill: inset 0 0 0 1px var(--border-hairline);
+      --shadow-chip: none;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--canvas);
+      color: var(--ink-1);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.5;
+      padding: 12px 12px 20px;
+      overflow-x: hidden;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-width: 840px;
+      margin: 0 auto;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 2px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--ink-1);
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--shadow-chip);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: var(--ink-3);
+      flex-shrink: 0;
+    }
+    .dot.ready { background: var(--ok); }
+    .dot.busy { background: var(--accent); animation: pulse 1.4s ease-in-out infinite; }
+    .dot.error { background: var(--err); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.82); }
+    }
+
+    .engine-error {
+      display: none;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--err-soft);
+      color: var(--err);
+      font-size: 12px;
+      white-space: pre-line;
+      word-break: break-word;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    button {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-2);
+      background: transparent;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 6px 11px;
+      cursor: pointer;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.1s ease;
+    }
+    button:hover:not(:disabled):where(:not([aria-disabled="true"])) {
+      background: var(--surface-hover);
+      color: var(--ink-1);
+    }
+    button:active:not(:disabled):where(:not([aria-disabled="true"])) {
+      transform: scale(0.985);
+    }
+    button:focus-visible {
+      outline: 2px solid var(--focus-ring);
+      outline-offset: 1px;
+    }
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    button[aria-disabled="true"] {
+      opacity: 0.65;
+      cursor: progress;
+    }
+
+    .status-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 2px 8px;
+      min-height: 18px;
+      margin-top: -6px;
+      padding-inline: 2px;
+      color: var(--ink-3);
+      font-size: 11px;
+      line-height: 1.2;
+    }
+    #quota-strip, #update-slot, .quota-window {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    #quota-strip {
+      border: 0;
+      padding: 0;
+      flex-wrap: wrap;
+      column-gap: 8px;
+      padding: 0;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+    }
+    #quota-strip:hover:not(:disabled) { background: transparent; }
+    .quota-window { white-space: nowrap; }
+    .quota-window.low { color: var(--warn); }
+    .quota-window.critical { color: var(--err); }
+    .quota-bar {
+      width: 24px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+    }
+    .quota-fill {
+      display: block;
+      height: 100%;
+      border-radius: inherit;
+      background: currentColor;
+      opacity: 0.38;
+    }
+    #update-slot {
+      flex-wrap: wrap;
+      margin-inline-start: auto;
+      justify-content: flex-end;
+      min-width: 0;
+    }
+    #version-text {
+      font: 10.5px var(--mono);
+      opacity: 0.72;
+    }
+    #btn-update-open, #btn-update-dismiss { font-size: inherit; }
+    #btn-update-open {
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    #btn-update-open:hover:not(:disabled) {
+      background: var(--accent-hover);
+      color: var(--accent);
+    }
+    #btn-update-dismiss { color: inherit; padding: 2px 4px; }
+    #update-link {
+      width: 100%;
+      padding: 2px 4px;
+      color: inherit;
+      background: var(--surface);
+      border: 1px solid var(--surface-subtle);
+      border-radius: var(--radius-sm);
+      font: 11px var(--mono);
+    }
+
+    button.primary {
+      background: var(--btn-primary-bg);
+      color: var(--btn-primary-fg);
+      padding: 7px 14px;
+      border-radius: var(--radius-md);
+    }
+    button.primary:hover:not(:disabled) {
+      background: var(--btn-primary-hover);
+      color: var(--btn-primary-fg);
+    }
+
+    button.soft {
+      background: var(--surface-subtle);
+      color: var(--ink-1);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+    }
+    button.soft:hover:not(:disabled) {
+      background: var(--surface-hover);
+    }
+
+    button.danger {
+      background: var(--err-soft);
+      color: var(--err);
+      border-radius: var(--radius-md);
+    }
+    button.danger:hover:not(:disabled) {
+      background: var(--err-hover);
+      color: var(--err);
+    }
+
+    .surface {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-hairline);
+      box-shadow: none;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .surface:has(> #settings-body.collapsed) { gap: 0; }
+    .surface:has(> #jobs-body.collapsed) { gap: 0; }
+
+    .ui-select { min-width: 0; max-width: 100%; }
+    .ui-select-trigger { width: 100%; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink-1); text-align: left; font: inherit; }
+    .ui-select-trigger:hover:not(:disabled) { background: var(--surface-hover); }
+    .ui-select-trigger:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .ui-select-label { flex: 1; }
+    .ui-select-meta { color: var(--ink-3); font-size: 11px; white-space: nowrap; }
+    .ui-select-chevron { display: inline-flex; flex: 0 0 auto; color: var(--ink-3); }
+    .ui-select-menu { position: fixed; z-index: 1000; overflow-y: auto; overscroll-behavior: contain; padding: 4px; border: 1px solid var(--border-strong); border-radius: var(--radius-md); background: var(--surface); color: var(--ink-1); box-shadow: 0 6px 20px rgba(0,0,0,0.16); scrollbar-width: thin; }
+    .ui-select-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; padding: 6px 9px; border-radius: var(--radius-sm); cursor: pointer; }
+    .ui-select-option-label { flex: 1; }
+    .ui-select-option:not(.disabled):hover { background: var(--surface-hover); }
+    .ui-select-option.active, .ui-select-option[aria-selected="true"] { background: var(--accent-soft); box-shadow: inset 2px 0 var(--accent); }
+    .ui-select-option.disabled { opacity: .55; cursor: default; }
+    .ui-select-option-meta { flex-shrink: 0; color: var(--ink-3); font-size: 11px; white-space: nowrap; }
+    html[data-theme="dark"] .ui-select-menu { box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+    @media (prefers-color-scheme: dark) { html:not([data-theme]) .ui-select-menu { box-shadow: 0 8px 24px rgba(0,0,0,0.45); } }
+
+    .section-head {
+      border: 0;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 0;
+    }
+    .section-head:hover {
+      background: transparent;
+    }
+    #settings-toggle .section-title, #jobs-toggle .section-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .section-chev {
+      color: var(--ink-3);
+      transition: transform 0.16s ease;
+    }
+    #settings-toggle:hover .section-chev, #jobs-toggle:hover .section-chev { color: var(--ink-2); }
+    #settings-toggle[aria-expanded="true"] .section-chev, #jobs-toggle[aria-expanded="true"] .section-chev { transform: rotate(90deg); }
+
+    .section-title {
+      flex-shrink: 0;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      color: var(--ink-1);
+    }
+    /* Truncate individual labels. Keep their rows free to wrap and buttons' focus rings visible. */
+    .chip, .job-title, .badge.meta, .badge.board-role, .badge.speed, .file-pill,
+    .detail-title, .workspace-btn, .ui-select-label, .ui-select-option-label,
+    .ui-select-meta, .ui-select-option-meta, #effort-seg button, #service-tier-seg button {
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .detail-title { flex: 1 1 0; }
+    #detail-meta { display: flex; max-width: 60%; }
+    #detail-agent { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    #detail-status {
+      flex: none;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: pre;
+    }
+    #detail-signals { gap: 4px; margin-top: -3px; }
+    #detail-signals .badge {
+      min-width: 0;
+      max-width: 100%;
+      padding: 2px 6px;
+      overflow-wrap: anywhere;
+      white-space: normal;
+      border-radius: var(--radius-sm);
+      line-height: 1.5;
+    }
+    #detail-signals #detail-reroute {
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    #detail-signals #detail-tokens {
+      font-family: var(--font);
+      font-variant-numeric: tabular-nums;
+      text-wrap: balance;
+    }
+    #error-diagnostics {
+      min-width: 0;
+      color: var(--err);
+      background: var(--err-soft);
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+    }
+    summary { cursor: pointer; }
+    #diagnostics-text {
+      max-height: 12em;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin: 5px 0 0;
+      font: 11px/1.5 var(--mono);
+      color: var(--ink-2);
+    }
+    #memories-policy {
+      flex-basis: 100%;
+      overflow-wrap: anywhere;
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+
+    .section-meta {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: right;
+      font-size: 11.5px;
+      color: var(--ink-3);
+      font-family: var(--mono);
+    }
+
+    .settings-body {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .settings-body.collapsed {
+      display: none;
+    }
+
+    #sandbox-seg button[data-sandbox="danger-full-access"] { color: var(--err); }
+    #sandbox-seg button[data-sandbox="danger-full-access"]:hover:not(:disabled) { background: var(--err-soft); color: var(--err); }
+    #sandbox-seg button[data-sandbox="danger-full-access"].active {
+      background: color-mix(in srgb, var(--err-soft) 78%, var(--surface));
+      box-shadow: inset 0 0 0 1px var(--err);
+      color: var(--err);
+      font-weight: 600;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+    .field-label > :first-child {
+      flex-shrink: 0;
+    }
+
+    .field-hint {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: right;
+      font-size: 11px;
+      color: var(--ink-3);
+      font-weight: 400;
+    }
+
+    input[type="text"], textarea {
+      width: 100%;
+      background: var(--surface-subtle);
+      color: var(--ink-1);
+      caret-color: var(--ink-1);
+      border: none;
+      border-radius: var(--radius-md);
+      padding: 9px 12px;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      outline: none;
+      transition: background 0.14s ease, box-shadow 0.14s ease;
+    }
+    input[type="text"]::placeholder, textarea::placeholder {
+      color: var(--ink-3);
+      opacity: 1;
+    }
+    textarea {
+      font-family: var(--font);
+      resize: vertical;
+      min-height: 64px;
+      line-height: 1.5;
+    }
+    input[type="text"]:focus, textarea:focus {
+      background: var(--surface);
+      box-shadow: 0 0 0 2px var(--focus-ring-soft);
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .chip {
+      font-size: 11.5px;
+      font-family: var(--mono);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--ink-2);
+    }
+    .chip:hover:not(:disabled) {
+      background: var(--surface-hover);
+      color: var(--ink-1);
+    }
+    .chip.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+    }
+    #service-tier-seg {
+      grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+    }
+
+    .seg button {
+      padding: 6px 8px;
+      font-size: 11.5px;
+      border-radius: var(--radius-sm);
+      color: var(--ink-2);
+      background: transparent;
+      text-align: center;
+    }
+    .seg button:hover:not(:disabled):where(:not([aria-disabled="true"])) {
+      background: var(--seg-hover);
+      color: var(--ink-1);
+    }
+    .seg button.active {
+      background: var(--seg-active-bg);
+      color: var(--ink-1);
+      font-weight: 600;
+      box-shadow: var(--shadow-pill);
+    }
+
+    .save-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 2px;
+    }
+    #danger-confirm, #clear-history-confirm {
+      padding: 8px 10px;
+      border-inline-start: 2px solid var(--err);
+      border-radius: var(--radius-sm);
+      background: var(--err-soft);
+      color: var(--err);
+      font-size: 12px;
+    }
+    #danger-warning, #clear-history-warning { flex: 1 1 220px; }
+    #danger-confirm > div, #clear-history-confirm > div { margin-inline-start: auto; }
+
+    .toast {
+      font-size: 11.5px;
+      color: var(--ok);
+      min-height: 18px;
+      overflow-wrap: anywhere;
+    }
+    .toast.err { color: var(--err); }
+
+    #markdown-status {
+      position: fixed;
+      inset-inline: 16px;
+      bottom: 16px;
+      z-index: 1;
+      width: fit-content;
+      max-width: min(420px, calc(100% - 32px));
+      min-height: 0;
+      margin-inline: auto;
+      overflow-wrap: anywhere;
+    }
+    #markdown-status:not(:empty) {
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+    }
+
+    .jobs-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    #clear-history-hint {
+      margin-top: -8px;
+      color: var(--ink-3);
+      font-size: 11.5px;
+      text-align: right;
+    }
+
+    .scope-pills {
+      display: inline-flex;
+      min-width: 0;
+      max-width: 100%;
+      flex-wrap: wrap;
+      gap: 3px;
+      padding: 3px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+    }
+
+    .scope-btn {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: var(--radius-sm);
+      color: var(--ink-2);
+    }
+    .scope-btn.active {
+      background: var(--seg-active-bg);
+      color: var(--ink-1);
+      font-weight: 600;
+      box-shadow: var(--shadow-pill);
+    }
+
+    .jobs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 228px;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      padding-inline-end: 2px;
+    }
+    #job-filters { min-width: 0; gap: 2px; margin-block: -2px; }
+    #job-filters .filter-pill {
+      min-width: 0;
+      max-width: 100%;
+      padding-inline: 5px;
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    #jobs-list[aria-busy="true"] { opacity: .65; }
+    .jobs-list.expanded { max-height: none; overflow: visible; }
+    .jobs-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    .jobs-body.collapsed { display: none; }
+    .jobs-toggle-meta { margin-inline-start: auto; }
+
+    .empty {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--ink-3);
+      font-size: 12.5px;
+      background: var(--canvas);
+      border-radius: var(--radius-md);
+    }
+
+    .job-item {
+      width: 100%;
+      min-width: 0;
+      flex-shrink: 0;
+      text-align: left;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      background: var(--canvas);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      transition: background 0.14s ease, box-shadow 0.14s ease;
+    }
+    .job-item:hover:not(:disabled) {
+      background: var(--surface-subtle);
+    }
+    .job-item.selected {
+      background: var(--accent-soft);
+      border-inline-start: 3px solid var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent-ring);
+    }
+
+    .job-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .job-title {
+      font-weight: 600;
+      font-size: 13px;
+      color: var(--ink-1);
+    }
+
+    .badges {
+      display: flex;
+      align-items: center;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 11px;
+    }
+
+    .badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+    .badge.running { background: var(--accent-soft); color: var(--accent); }
+    .badge.completed { background: var(--ok-soft); color: var(--ok); }
+    .badge.failed { background: var(--err-soft); color: var(--err); }
+    .badge.aborted { background: var(--warn-soft); color: var(--warn); }
+    .badge.whip, .badge.warn-wt, .badge.warning { background: var(--warn-soft); color: var(--warn); }
+    .badge.speed { background: var(--review-soft); color: var(--review); font-family: var(--mono); }
+    .badge.meta {
+      background: transparent;
+      border: 1px solid var(--border-hairline);
+      color: var(--ink-3);
+      font-family: var(--mono);
+    }
+    .detail-workspace {
+      align-self: flex-start;
+      margin-top: -4px;
+      padding: 0;
+      text-align: left;
+      color: var(--ink-3);
+      font: 11px var(--mono);
+    }
+    .detail-workspace:hover:not(:disabled) { background: transparent; }
+    .detail-workspace:disabled { opacity: 1; cursor: default; }
+    #workspace-path { user-select: text; }
+
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 4px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+    }
+
+    .tab-btn {
+      font-size: 11.5px;
+      padding: 5px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--ink-2);
+    }
+    .tab-btn.active {
+      background: var(--seg-active-bg);
+      color: var(--ink-1);
+      font-weight: 600;
+      box-shadow: var(--shadow-pill);
+    }
+
+    .log-box, .diff-box {
+      background: var(--canvas);
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+      overflow: auto;
+      color: var(--ink-1);
+    }
+    .log-box {
+      min-height: 120px;
+      max-height: clamp(200px, 38vh, 460px);
+      resize: vertical;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .diff-box { min-height: 160px; max-height: clamp(260px, 52vh, 640px); resize: vertical; padding: 8px 0; tab-size: 4; white-space: normal; }
+    #detail-card.reader-expanded .log-box,
+    #detail-card.reader-expanded .diff-box,
+    #detail-card.reader-expanded .prompt-list { max-height: clamp(360px, 70vh, 840px); }
+    .diff-notice { margin-bottom: 8px; }
+    .diff-notice, #whip-session-warning {
+      padding: 6px 10px;
+      background: var(--warn-soft);
+      color: var(--warn);
+      border-radius: var(--radius-sm);
+      font-size: 11.5px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    #tab-diff, .diff-lines, .diff-file { min-width: 0; max-width: 100%; }
+    #git-summary, #git-untracked {
+      margin-bottom: 6px;
+      font-size: 11px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #git-summary { color: var(--ink-2); }
+    #git-untracked { max-height: 9em; overflow: auto; }
+    .diff-line {
+      padding-inline: 10px;
+      min-height: 1.5em;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .diff-empty {
+      padding: 4px 14px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--ink-3);
+    }
+    .diff-header { background: var(--surface-subtle); color: var(--ink-2); }
+    .diff-file > summary, .diff-line.diff-file {
+      background: var(--surface-subtle);
+      color: var(--ink-1);
+      font-weight: 600;
+      padding: 5px 10px;
+      border-block: 1px solid var(--border-hairline);
+      overflow-wrap: anywhere;
+    }
+    .diff-file > summary:hover { background: var(--surface-hover); }
+    .diff-file > summary:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+    .diff-file + .diff-file { margin-top: 4px; }
+    .diff-counts { display: inline-block; margin-inline-start: 6px; white-space: nowrap; font-weight: 400; }
+    .diff-hunk { background: var(--accent-soft); color: var(--accent); border-inline-start: 2px solid var(--accent); }
+    .diff-add { background: var(--ok-soft); color: var(--ok); border-inline-start: 2px solid var(--ok); }
+    .diff-del { background: var(--err-soft); color: var(--err); border-inline-start: 2px solid var(--err); }
+    .diff-meta { color: var(--ink-3); }
+    .diff-stat-add { color: var(--ok); font-weight: 600; }
+    .diff-stat-del { color: var(--err); font-weight: 600; }
+
+    .prompt-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 12px;
+      min-height: 140px;
+      max-height: clamp(240px, 46vh, 560px);
+      resize: vertical;
+      overflow: auto;
+      border: 1px solid var(--border-hairline);
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-strong) transparent;
+    }
+    .prompt-list:focus-visible { outline: 2px solid var(--accent); }
+    .prompt-entry {
+      min-width: 0;
+      padding: 12px 14px;
+      background: var(--canvas);
+      border-radius: var(--radius-md);
+    }
+    .prompt-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 4px 12px;
+      margin-bottom: 8px;
+    }
+    .prompt-header time { margin-inline-start: auto; color: var(--ink-3); font-size: 11px; }
+    .prompt-images {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      min-width: 0;
+      margin-bottom: 6px;
+    }
+    .prompt-image-chip {
+      display: inline-flex;
+      align-items: center;
+      min-width: 0;
+      max-width: 100%;
+      gap: 6px;
+      padding: 2px 6px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      box-shadow: var(--shadow-pill);
+      font-size: 11px;
+      line-height: 16px;
+      white-space: nowrap;
+      color: var(--ink-2);
+    }
+    .prompt-image-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: var(--ink-1);
+    }
+    .prompt-image-detail {
+      padding-inline: 4px;
+      border-radius: 3px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .btn-copy-inline, .btn-copy-code, button.btn-pin-toggle {
+      padding: 2px 6px;
+      font-size: 11px;
+      line-height: 16px;
+      white-space: nowrap;
+      color: var(--ink-2);
+    }
+    .btn-copy-inline, .btn-copy-code { min-width: 46px; }
+    .btn-copy-inline { background: var(--surface-subtle); }
+    .btn-copy-code {
+      position: absolute;
+      top: 3px;
+      inset-inline-end: 4px;
+      background: var(--surface);
+      user-select: none;
+    }
+    .prompt-text { white-space: pre-wrap; word-break: break-word; }
+    #tab-response { font-size: 12.5px; line-height: 1.65; }
+    .response-error {
+      background: var(--err-soft);
+      color: var(--err);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      margin-bottom: 8px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .markdown-control {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 4px 8px;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .tabs-bar > .markdown-control, #btn-refresh-diff { margin-inline-start: auto; }
+    .markdown-seg { grid-template-columns: repeat(2, auto); gap: 2px; padding: 3px; }
+    .markdown-seg button { padding: 3px 8px; }
+
+    .md-body {
+      min-width: 0;
+      line-height: 1.55;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+    .md-body > * + * { margin-block-start: 0.65em; }
+    .md-body :is(h1, h2, h3, h4, h5, h6) { line-height: 1.3; font-weight: 650; }
+    .md-body h1 { font-size: 1.4em; }
+    .md-body h2 { font-size: 1.25em; }
+    .md-body h3 { font-size: 1.12em; }
+    .md-body :is(h4, h5, h6) { font-size: 1em; }
+    .md-body :is(ol, ul) { padding-inline-start: 1.45em; }
+    .md-body li + li { margin-block-start: 0.2em; }
+    .md-body li:has(> input[type="checkbox"], > p > input[type="checkbox"]) { list-style: none; }
+    .md-body input[type="checkbox"] { margin-inline: -1.3em 0.35em; vertical-align: -0.1em; }
+    .md-body code {
+      padding: 0.1em 0.3em;
+      border-radius: 4px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-hairline);
+      font: 0.93em var(--mono);
+    }
+    .md-body pre {
+      position: relative;
+      padding: 26px 10px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-hairline);
+      white-space: pre;
+      overflow-x: auto;
+      overflow-wrap: normal;
+    }
+    .md-body pre code { padding: 0; background: transparent; border: 0; }
+    .md-body blockquote {
+      border-inline-start: 3px solid var(--accent);
+      padding-inline-start: 0.8em;
+      color: var(--ink-2);
+    }
+    .md-body hr { border: 0; border-top: 1px solid var(--surface-hover); }
+    .md-body a[href] { color: var(--accent); text-decoration: underline; }
+    .md-body .md-literal { white-space: pre-wrap; }
+    .md-table-wrap { max-width: 100%; overflow-x: auto; }
+    .md-body table { width: max-content; border-collapse: collapse; }
+    .md-body :is(th, td) { padding: 4px 8px; max-width: 28ch; border: 1px solid var(--surface-hover); }
+    .md-body th { background: var(--surface-subtle); }
+    .md-body :is(th, td) { border-color: var(--border-hairline); }
+
+    .events-toolbar, .filter-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .filter-pill {
+      color: var(--ink-2);
+      padding: 3px 8px;
+      font-size: 11.5px;
+      line-height: 16px;
+      white-space: nowrap;
+      border-radius: var(--radius-sm);
+    }
+    .filter-pill.active, .filter-pill.active:hover {
+      color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+    .events-toolbar { justify-content: space-between; gap: 4px 10px; }
+    .events-idle, #events-notice {
+      color: var(--ink-3);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+    .events-idle { white-space: nowrap; }
+    #events-notice { overflow-wrap: anywhere; }
+    #live-preview {
+      flex: 1 1 100%;
+      min-width: 0;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: var(--radius-sm);
+      background: var(--accent-soft);
+      font-size: 11px;
+    }
+    #live-label { color: var(--accent); flex: none; font-weight: 600; }
+    #live-text {
+      min-width: 0;
+      max-height: 4.5em;
+      overflow: auto;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--ink-2);
+      font: 11px/1.5 var(--mono);
+    }
+
+    .event-line {
+      padding: 4px 0;
+      display: grid;
+      grid-template-columns: auto auto minmax(0, 1fr);
+      gap: 8px;
+      align-items: baseline;
+      border-bottom: 1px solid var(--border-hairline);
+    }
+    .event-line:last-child { border-bottom: 0; }
+    .event-time { color: var(--ink-3); flex-shrink: 0; font-variant-numeric: tabular-nums; }
+    .event-type { color: var(--accent); max-width: 9ch; overflow-wrap: anywhere; font-weight: 500; }
+    .event-msg { min-width: 0; overflow-wrap: anywhere; color: var(--ink-1); }
+
+    .file-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .file-list:empty { display: none; }
+
+    .file-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 9px;
+      border-radius: var(--radius-sm);
+      background: var(--file-bg, var(--accent-soft));
+      color: var(--file-fg, var(--accent));
+    }
+    .file-pill:hover:not(:disabled) {
+      background: var(--file-bg, var(--accent-hover));
+      color: var(--file-fg, var(--accent));
+      box-shadow: inset 0 0 0 1px currentColor;
+    }
+    .file-pill.file-added { --file-bg: var(--ok-soft); --file-fg: var(--ok); }
+    .file-pill.file-deleted { --file-bg: var(--err-soft); --file-fg: var(--err); }
+    .file-pill.file-renamed { --file-bg: var(--review-soft); --file-fg: var(--review); }
+
+    .action-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 4px;
+    }
+
+    .action-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    [hidden] { display: none !important; }
+    .view-switcher { grid-template-columns: 1fr 1fr; }
+    .board-alert-badge {
+      display: inline-block;
+      min-width: 16px;
+      padding-inline: 4px;
+      border-radius: 8px;
+      background: var(--err-soft);
+      color: var(--err);
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+    .main-view, .board-stack, .board-list { display: flex; flex-direction: column; gap: 16px; }
+    .board-list { gap: 8px; }
+    #board-bound .section-head { flex-wrap: wrap; }
+    .board-list .empty { padding: 12px 0; color: var(--ink-3); }
+    .board-entry {
+      padding: 11px 13px;
+      border: 1px solid var(--border-hairline);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+    }
+    #board-pins .board-entry { border-inline-start: 3px solid var(--accent); background: var(--surface-subtle); }
+    #board-messages .board-entry { background: var(--canvas); }
+    .board-entry-head, .board-fields {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px 10px;
+    }
+    .board-entry-head time { margin-inline-start: auto; }
+    .board-entry-head .soft { margin-inline-start: auto; }
+    .board-entry-head, .board-text { overflow-wrap: anywhere; }
+    .board-text { margin-top: 5px; }
+    .board-text:not(.md-body) { white-space: pre-wrap; }
+    .board-pin-collapsed {
+      max-height: 112px;
+      overflow: hidden;
+      mask-image: linear-gradient(to bottom, black 84%, transparent);
+    }
+    button.btn-pin-toggle { margin-top: 5px; color: var(--accent); }
+    .board-meta { font-size: 11px; color: var(--ink-3); }
+    .board-role, .board-type.contract { background: var(--accent-soft); color: var(--accent); }
+    .board-type.question { background: var(--warn-soft); color: var(--warn); }
+    .board-type.blocker { background: var(--err-soft); color: var(--err); }
+    .board-type.handoff { background: var(--ok-soft); color: var(--ok); }
+    .board-type.review { background: var(--review-soft); color: var(--review); }
+    .board-type.note { background: var(--surface-subtle); color: var(--ink-3); }
+    .board-fields label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+    .board-fields .ui-select { max-width: 158px; }
+    .board-fields .ui-select-trigger { padding: 5px 8px; }
+    #board-target .ui-select-meta { display: none; }
+    #board-target-hint { overflow-wrap: anywhere; }
+    .session-picker {
+      width: 100%;
+    }
+
+    .dragon-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .dragon-label { flex-shrink: 0; max-width: 100%; white-space: nowrap; }
+    .settings-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 8px; padding-top: 10px; border-top: 1px solid var(--border-hairline); color: var(--ink-3); font-size: 11.5px; }
+    .settings-bottom .toast:empty { display: none; }
+    .settings-bottom .toast { color: var(--ink-3); white-space: normal; }
+    .settings-bottom .toast.err { color: var(--err); }
+    .dragon-seg {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 999px;
+    }
+    .dragon-seg button { padding: 3px 8px; border-radius: 999px; }
+    .dragon-seg button.active { box-shadow: none; }
+    .dragon-seg button.active:not([data-dragon-level="L0"], [data-keep-alive="false"]) {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+
+    @media (max-width: 480px) {
+      body { padding: 8px 8px 16px; font-size: 12.5px; }
+      .app { gap: 8px; }
+      .topbar { align-items: center; gap: 6px; }
+      .brand { gap: 6px; flex-wrap: wrap; }
+      .brand-title { white-space: nowrap; }
+      .status-chip { padding-inline: 7px; }
+      .topbar-actions button { padding-inline: 7px; }
+      .topbar-actions { max-width: 100%; flex-wrap: wrap; }
+      .status-strip { margin-top: -3px; padding-inline: 0; gap: 2px 6px; }
+      .surface { padding: 10px; gap: 8px; }
+      .surface:has(> #settings-body.collapsed), .surface:has(> #jobs-body.collapsed) { gap: 0; }
+      .jobs-toolbar, .tabs-bar, .action-row, .board-fields, .settings-bottom { gap: 6px; }
+      .jobs-toolbar > div { width: 100%; flex-wrap: wrap; }
+      .tabs { flex: 1 1 218px; min-width: 0; gap: 2px; }
+      .tab-btn { flex: 1 1 auto; padding-inline: 4px; }
+      .scope-btn { padding-inline: 6px; }
+      #btn-clear-history, #btn-toggle-jobs-height, #btn-toggle-reader-height {
+        font-size: 11.5px;
+        padding: 5px 7px;
+      }
+      .tabs-bar > .markdown-control, #btn-refresh-diff { margin-inline-start: 0; }
+      .filter-pills { gap: 2px; }
+      .filter-pill { padding-inline: 6px; }
+      .events-idle { margin-inline-start: auto; }
+      #board-filters { flex-basis: 100%; }
+      .prompt-header { gap: 4px 6px; }
+      .save-row { flex-wrap: wrap; }
+      #danger-warning { flex-basis: 100%; }
+      .log-box { min-height: 104px; max-height: min(320px, 34vh); padding: 8px 9px; }
+      .diff-box { min-height: 136px; max-height: min(400px, 46vh); }
+      .prompt-list { min-height: 120px; max-height: min(360px, 42vh); padding: 6px; }
+      .job-item { padding: 9px 10px; }
+      .job-top { gap: 6px; }
+      .job-top .badge { flex-shrink: 0; }
+      .badges { gap: 4px; }
+      .badges .badge { padding-inline: 6px; }
+      .board-fields label { flex: 1 1 130px; }
+      .board-fields .ui-select { max-width: none; flex: 1 1 120px; }
+      #detail-card.reader-expanded .log-box,
+      #detail-card.reader-expanded .diff-box,
+      #detail-card.reader-expanded .prompt-list { max-height: 66vh; }
+      .dragon-label { white-space: normal; }
+      .action-row > :first-child { max-width: 100%; flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-title">Codex Forge</span>
+        <span class="status-chip" id="engine-pill">
+          <span class="dot" id="engine-dot"></span>
+          <span id="engine-text">待命</span>
+        </span>
+      </div>
+      <div class="topbar-actions">
+        <button type="button" id="btn-refresh" title="刷新状态">刷新</button>
+        <button type="button" id="btn-engine" title="探测官方 Codex 账号可用模型目录">刷新模型</button>
+      </div>
+    </header>
+
+    <div class="status-strip">
+      <button type="button" id="quota-strip" title="点击刷新 Codex 剩余额度" disabled>额度 --</button>
+      <div id="update-slot">
+        <span id="version-text"></span>
+        <button type="button" id="btn-update-open" hidden></button>
+        <button type="button" id="btn-update-dismiss" title="忽略此版本" aria-label="忽略此版本" hidden>×</button>
+        <input id="update-link" type="text" readonly aria-label="新版发布链接" hidden />
+      </div>
+    </div>
+
+    <nav class="seg view-switcher" aria-label="Codex Forge 视图">
+      <button type="button" class="active" id="view-jobs" aria-pressed="true" aria-controls="jobs-view">任务监控</button>
+      <button type="button" id="view-board" aria-pressed="false" aria-controls="board-view">协作黑板</button>
+    </nav>
+
+    <div class="ui-select ui-select-session session-select session-picker" id="session-select" aria-label="选择会话"></div>
+
+    <div class="engine-error" id="engine-error" role="alert"></div>
+
+    <div class="main-view" id="jobs-view">
+    <section class="surface">
+      <button type="button" class="section-head" id="settings-toggle" aria-expanded="false" aria-controls="settings-body">
+        <span class="section-title">
+          <svg class="section-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true">
+            <path d="M2.5 1 8.5 5 2.5 9Z" fill="currentColor"/>
+          </svg>
+          模型与思考强度
+        </span>
+        <span class="section-meta" id="settings-summary">gpt-6.2-sol · high</span>
+      </button>
+      <div class="settings-body collapsed" id="settings-body">
+        <div class="field">
+          <div class="field-label">
+            <label for="input-model">子代理模型</label>
+            <span class="field-hint">自动同步账号目录 · 支持手填</span>
+          </div>
+          <input type="text" id="input-model" value="gpt-6.2-sol" placeholder="例如 gpt-6.2-sol" />
+          <div class="chips" id="model-chips"></div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>思考强度</span>
+            <span class="field-hint">model_reasoning_effort</span>
+          </div>
+          <div class="seg" id="effort-seg"></div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>速度档位</span>
+            <span class="field-hint" id="service-tier-hint">service_tier · 按模型动态适配</span>
+          </div>
+          <div class="seg" id="service-tier-seg" role="group" aria-label="速度档位"></div>
+        </div>
+
+        <div class="field">
+          <div class="field-label">
+            <span>最高权限沙箱锁</span>
+            <span class="field-hint">限制执行上限</span>
+          </div>
+          <div class="seg" id="sandbox-seg">
+            <button type="button" data-sandbox="read-only">只读审查</button>
+            <button type="button" data-sandbox="workspace-write">工作区可写</button>
+            <button type="button" data-sandbox="danger-full-access">完全权限</button>
+          </div>
+        </div>
+
+        <div class="save-row">
+          <span class="toast" id="save-toast" role="status" aria-live="polite"></span>
+          <button type="button" class="primary" id="btn-save-settings" aria-controls="danger-confirm" aria-expanded="false">保存默认设置</button>
+        </div>
+        <div class="action-row" id="danger-confirm" hidden>
+          <span id="danger-warning">完全权限允许后续任务读写工作区外的文件并访问网络。确认保存？</span>
+          <div>
+            <button type="button" id="btn-danger-cancel" aria-describedby="danger-warning">取消</button>
+            <button type="button" class="danger" id="btn-danger-confirm" aria-describedby="danger-warning">确认保存</button>
+          </div>
+        </div>
+        <div class="settings-bottom">
+          <div id="memories-policy" title="CODEX_FORGE_USE_MEMORIES" hidden></div>
+          <div class="dragon-label">
+            <span id="keep-alive-label">保活</span>
+            <div class="seg dragon-seg" role="group" aria-labelledby="keep-alive-label">
+              <button type="button" class="active" data-keep-alive="false" aria-pressed="true" title="关闭：最省上下文，任务跑完再唤醒">关</button>
+              <button type="button" data-keep-alive="true" aria-pressed="false" title="开启：等待 Codex 时每 4 分钟轻唤醒一次续命缓存（最多 9 次，覆盖约 41 分钟）">4m</button>
+            </div>
+          </div>
+          <div class="dragon-label">
+            <span id="dragon-label">龙语</span>
+            <span class="toast" id="dragon-status" role="status"></span>
+            <div class="seg dragon-seg" id="dragon-seg" role="group" aria-labelledby="dragon-label">
+              <button type="button" class="active" data-dragon-level="L0" aria-pressed="true" title="L0 关闭（正常工程表述）">L0</button>
+              <button type="button" data-dragon-level="L1" aria-pressed="false" title="L1 轻度审慎">L1</button>
+              <button type="button" data-dragon-level="L2" aria-pressed="false" title="L2 标准纯血龙语">L2</button>
+              <button type="button" data-dragon-level="L3" aria-pressed="false" title="L3 重度递归龙语">L3</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="surface">
+      <button type="button" class="section-head" id="jobs-toggle" aria-expanded="true" aria-controls="jobs-body">
+        <span class="section-title"><svg class="section-chev" width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.5 1 8.5 5 2.5 9Z" fill="currentColor"/></svg>任务监控</span>
+        <span class="section-meta jobs-toggle-meta" id="jobs-summary">当前会话 0</span>
+      </button>
+      <div class="jobs-body" id="jobs-body">
+      <div class="jobs-toolbar">
+        <div style="display:flex; align-items:center; gap:6px;">
+          <div class="scope-pills" id="scope-pills" role="tablist">
+            <button type="button" class="scope-btn active" data-scope="session" role="tab">当前会话 (未绑定)</button>
+            <button type="button" class="scope-btn" data-scope="all" role="tab">全部历史</button>
+          </div>
+          <button type="button" id="btn-clear-history" aria-describedby="clear-history-hint" aria-controls="clear-history-confirm" aria-expanded="false" disabled>清空</button>
+          <button type="button" class="soft" id="btn-toggle-jobs-height" aria-pressed="false">展开</button>
+        </div>
+      </div>
+      <div id="clear-history-hint" hidden></div>
+      <div class="action-row" id="clear-history-confirm" hidden>
+        <span id="clear-history-warning"></span>
+        <div>
+          <button type="button" id="btn-clear-history-cancel" aria-describedby="clear-history-warning">取消</button>
+          <button type="button" class="danger" id="btn-clear-history-confirm" aria-describedby="clear-history-warning">确认清空</button>
+        </div>
+      </div>
+      <div class="filter-pills" id="job-filters" role="group" aria-label="筛选任务">
+        <button type="button" class="filter-pill active" data-job-filter="all" aria-pressed="true">全部</button>
+        <button type="button" class="filter-pill" data-job-filter="running" aria-pressed="false">施工中</button>
+        <button type="button" class="filter-pill" data-job-filter="needs_cleanup" aria-pressed="false">待清理</button>
+        <button type="button" class="filter-pill" data-job-filter="failed" aria-pressed="false" title="包含已中止的任务">失败</button>
+      </div>
+      <div class="jobs-list" id="jobs-list">
+        <div class="empty">当前面板尚未绑定到具体会话。可在上方下拉框选择会话，或在对话中派发新任务后自动绑定。</div>
+      </div>
+      </div>
+    </section>
+
+    <section class="surface" id="detail-card" style="display:none;">
+      <div class="section-head">
+        <span class="section-title detail-title" id="detail-title" tabindex="-1">任务详情</span>
+        <span class="section-meta" id="detail-meta"><span id="detail-agent"></span><span id="detail-status"></span></span>
+      </div>
+      <div class="badges" id="detail-signals" hidden>
+        <span class="badge running" id="detail-phase" hidden></span>
+        <span class="badge meta" id="detail-tokens" hidden></span>
+        <span class="badge warning" id="detail-reroute" hidden></span>
+        <span class="badge warning" id="detail-compactions" hidden></span>
+      </div>
+      <button type="button" class="detail-workspace workspace-btn" id="detail-workspace" hidden>
+        <span id="workspace-mode"></span><span id="workspace-path"></span>
+      </button>
+      <details id="error-diagnostics" hidden>
+        <summary>错误诊断 · stderr（已脱敏）</summary>
+        <pre id="diagnostics-text"></pre>
+      </details>
+
+      <div class="tabs-bar">
+        <div class="tabs" role="tablist">
+          <button type="button" class="tab-btn active" data-tab="events" role="tab">实时事件</button>
+          <button type="button" class="tab-btn" id="btn-tab-response" data-tab="response" role="tab" aria-controls="tab-response">Codex 回复</button>
+          <button type="button" class="tab-btn" data-tab="diff" role="tab">Git Diff</button>
+          <button type="button" class="tab-btn" id="btn-tab-prompts" data-tab="prompts" role="tab" aria-controls="tab-prompts">派活指令</button>
+        </div>
+        <button type="button" class="soft" id="btn-toggle-reader-height" aria-pressed="false">展开</button>
+        <button type="button" class="soft" id="btn-refresh-diff" hidden>刷新当前工作区 Diff</button>
+        <div class="markdown-control" id="detail-markdown" hidden>
+          <div class="seg markdown-seg" role="group" aria-label="文本显示方式">
+            <button type="button" data-markdown="false" aria-pressed="false">原文</button>
+            <button type="button" data-markdown="true" class="active" aria-pressed="true">MD</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="events-toolbar" id="events-toolbar">
+        <div class="filter-pills" role="group" aria-label="筛选实时事件">
+          <button type="button" class="filter-pill active" data-event-filter="all" aria-pressed="true">全部</button>
+          <button type="button" class="filter-pill" data-event-filter="cmd" aria-pressed="false">命令</button>
+          <button type="button" class="filter-pill" data-event-filter="tool" aria-pressed="false">工具</button>
+          <button type="button" class="filter-pill" data-event-filter="patch" aria-pressed="false">改动</button>
+          <button type="button" class="filter-pill" data-event-filter="error" aria-pressed="false">报错</button>
+        </div>
+        <span class="events-idle" id="events-idle-timer" hidden></span>
+        <span id="events-notice" hidden></span>
+        <div id="live-preview" hidden>
+          <span id="live-label"></span><span id="live-text" dir="auto"></span>
+        </div>
+      </div>
+      <div id="tab-events" class="log-box"></div>
+      <div id="tab-response" class="prompt-list" role="tabpanel" aria-labelledby="btn-tab-response" tabindex="0" hidden></div>
+      <div id="tab-diff" hidden>
+        <div id="git-summary" hidden></div>
+        <div id="git-untracked" class="diff-notice" hidden></div>
+        <div class="file-list" id="diff-files"></div>
+        <div class="diff-notice" id="diff-notice" hidden>Diff 超过 40,000 字符，仅展示前段内容。其余改动请通过上方文件列表或在编辑器中查看。</div>
+        <div class="diff-box" id="diff-content"></div>
+      </div>
+      <div id="tab-prompts" class="prompt-list" role="tabpanel" aria-labelledby="btn-tab-prompts" tabindex="0" hidden></div>
+
+      <div class="action-bar">
+        <div class="action-row">
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="danger" id="btn-abort-job" style="display:none;">一键急停</button>
+            <button type="button" class="soft" id="btn-delete-job">删除记录</button>
+            <button type="button" class="soft" id="btn-cleanup-worktree" aria-expanded="false" aria-controls="cleanup-confirm" hidden>清理 Worktree</button>
+            <button type="button" class="soft" id="btn-toggle-whip" aria-expanded="false" aria-controls="whip-box" hidden>抽鞭子返工</button>
+          </div>
+          <span class="section-meta" id="detail-thread"></span>
+        </div>
+        <div class="action-row" id="cleanup-confirm" hidden>
+          <span class="board-meta" id="cleanup-warning"></span>
+          <div>
+            <button type="button" id="btn-cleanup-cancel" aria-describedby="cleanup-warning">取消</button>
+            <button type="button" class="danger" id="btn-cleanup-confirm" aria-describedby="cleanup-warning">确认强制清理</button>
+          </div>
+        </div>
+
+        <div id="whip-box" style="display:none; flex-direction:column; gap:8px;">
+          <div id="whip-session-warning" role="status" hidden></div>
+          <textarea id="whip-note" placeholder="输入验收意见或整改要求…"></textarea>
+          <div class="action-row">
+            <span class="toast" id="whip-toast" role="status" aria-live="polite"></span>
+            <button type="button" class="primary" id="btn-send-whip" aria-describedby="whip-session-warning">发回对话抽鞭子</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    </div>
+
+    <section id="board-view" class="main-view" aria-label="协作黑板" hidden>
+      <p class="surface empty" id="board-unbound">可在上方下拉框选择会话，查看或留言到该会话的独立黑板。也可在对话中让代理派发任务或刷新 Codex Forge 面板来绑定。</p>
+      <div class="board-stack" id="board-bound" hidden>
+        <section class="surface">
+          <div class="section-head">
+            <h2 class="section-title" id="board-pins-heading" tabindex="-1">置顶契约</h2>
+            <div class="markdown-control">
+              <div class="seg markdown-seg" role="group" aria-label="文本显示方式">
+                <button type="button" data-markdown="false" aria-pressed="false">原文</button>
+                <button type="button" data-markdown="true" class="active" aria-pressed="true">MD</button>
+              </div>
+            </div>
+          </div>
+          <div class="board-list" id="board-pins"></div>
+        </section>
+        <section class="surface">
+          <div class="section-head">
+            <h2 class="section-title">异步留言流</h2>
+            <div class="filter-pills" id="board-filters" role="group" aria-label="筛选黑板留言">
+              <button type="button" class="filter-pill active" data-board-filter="all" aria-pressed="true">全部</button>
+              <button type="button" class="filter-pill" data-board-filter="alert" aria-pressed="false">提问·阻塞</button>
+              <button type="button" class="filter-pill" data-board-filter="contract" aria-pressed="false">契约</button>
+              <button type="button" class="filter-pill" data-board-filter="handoff" aria-pressed="false">交接</button>
+            </div>
+          </div>
+          <div class="board-list" id="board-messages"></div>
+        </section>
+        <form class="surface" id="board-composer">
+          <div class="board-fields">
+            <label>发给 <div class="ui-select" id="board-target"></div></label>
+            <label>类型 <div class="ui-select" id="board-type"></div></label>
+          </div>
+          <span class="board-meta" id="board-target-hint" role="status" hidden></span>
+          <textarea id="board-body" aria-label="留言" placeholder="写下需要协作的事项…" maxlength="4000" required></textarea>
+          <div class="action-row">
+            <button type="button" class="soft" id="btn-board-clear" aria-expanded="false" aria-controls="board-confirm">清空黑板</button>
+            <button type="submit" class="primary" id="btn-board-post">贴到黑板</button>
+          </div>
+          <div class="action-row" id="board-confirm" hidden>
+            <span class="board-meta">清除本会话的置顶契约和留言？</span>
+            <div>
+              <button type="button" id="btn-board-cancel">取消</button>
+              <button type="button" class="danger" id="btn-board-confirm">确认清空</button>
+            </div>
+          </div>
+          <span class="toast" id="board-toast" role="status" aria-live="polite"></span>
+        </form>
+      </div>
+    </section>
+    <div class="toast" id="markdown-status" role="status"></div>
+  </div>
+  <!--__APP_SCRIPT__-->
+</body>
+</html>

@@ -1,0 +1,30 @@
+{
+  "name": "codex-forge",
+  "version": "0.1.0",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/concloud0/codex-forge.git"
+  },
+  "homepage": "https://github.com/concloud0/codex-forge#readme",
+  "bugs": {
+    "url": "https://github.com/concloud0/codex-forge/issues"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:ui": "node scripts/build-ui.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.25.0"
+  },
+  "devDependencies": {
+    "dompurify": "^3.5.1",
+    "esbuild": "^0.25.0",
+    "marked": "^18.4.0"
+  }
+}

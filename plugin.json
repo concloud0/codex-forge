@@ -1,0 +1,15 @@
+{
+  "name": "codex-forge",
+  "displayName": "Codex Forge",
+  "version": "0.1.0",
+  "description": "Run parallel Codex jobs in isolated Git worktrees with event-driven waits, multimodal localImage input, protocol observability, and a conversation-scoped blackboard.",
+  "logo": "assets/logo.svg",
+  "suggestedPrompts": [
+    "打开 Codex Forge 侧边栏查看模型设置和任务状态",
+    "让 Codex Forge 实现这个需求，完成后由你审查 git diff 并跑测试验收",
+    "用 Codex Forge 以只读模式对当前改动做一次深度 Code Review"
+  ],
+  "author": "concloud0",
+  "homepage": "https://github.com/concloud0/codex-forge",
+  "repository": "https://github.com/concloud0/codex-forge"
+}

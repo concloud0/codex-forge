@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="slate" x2="1" y2="1">
+      <stop stop-color="#0F172A"/>
+      <stop offset="1" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="steel" gradientUnits="userSpaceOnUse" x1="28" y1="40" x2="92" y2="110">
+      <stop stop-color="#38BDF8"/>
+      <stop offset="1" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="ember" x1="0" y1="1" x2="0.6" y2="0">
+      <stop stop-color="#F59E0B"/>
+      <stop offset="1" stop-color="#FDE047"/>
+    </linearGradient>
+    <radialGradient id="halo">
+      <stop stop-color="#F59E0B" stop-opacity=".48"/>
+      <stop offset="1" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#slate)"/>
+  <circle cx="64" cy="34" r="30" fill="url(#halo)"/>
+  <path fill="url(#ember)" d="M64 14 76 34 64 54 52 34Z"/>
+  <path fill="#FDE047" d="M64 14V34H52Z"/>
+  <g fill="url(#steel)">
+    <path d="M38 14 46 22 30 34 46 46 38 54 12 34Z"/>
+    <path d="M90 14 82 22 98 34 82 46 90 54 116 34Z"/>
+    <path d="M12 62H116V76H100L82 90V96L98 104V112H36V104L52 96V90L40 80H30Z"/>
+  </g>
+  <path fill="#6366F1" d="M12 34H30L46 46 38 54ZM116 34H98L82 46 90 54Z"/>
+  <path fill="#0F172A" opacity=".28" d="M26 76H100L82 90H52L40 80H30Z"/>
+  <path fill="#38BDF8" d="M12 62H116L100 68H18Z"/>
+  <path fill="#38BDF8" opacity=".62" d="M52 96H82L98 104H36Z"/>
+</svg>
