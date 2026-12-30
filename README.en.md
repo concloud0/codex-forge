@@ -20,7 +20,7 @@ Codex Forge runs parallel Codex jobs inside Antigravity via the official local `
 ## Highlights
 
 - **Isolated parallel worktrees**: Launch detached Git worktrees from committed `HEAD` (`worktree: true`), pin base commits with `expected_base_commit`, map subdirectories via `preserve_subdir: true`, and clean up safely under repository-level locking and single-use force confirmation tokens.
-- **Zero-overflow sidebar workbench**: Switch models, reasoning effort, `service_tier` and sandbox ceilings live; inspect six-phase progress (`launch → checkout → connect → running → snapshot → terminal`), protocol `tokenUsage` / cache hit rate / context usage, colored diffs, raw or sanitized Markdown, and pre-pagination filters (`running`, `needs_cleanup`, `failed`) with zero horizontal overflow at 320px and 420px.
+- **Zero-overflow sidebar workbench**: Configure defaults for new jobs (model, reasoning effort, `service_tier` and sandbox ceiling) and watch live progress across the six internal phases (`launch → checkout → connect → running → snapshot → terminal`, where `checkout` runs conditionally and `terminal` is shown via completed/failed/aborted job status), plus protocol `tokenUsage` / cache hit rate / context usage, colored diffs, raw or sanitized Markdown, and pre-pagination filters (`running`, `needs_cleanup`, `failed`) with zero horizontal overflow at 320px and 420px.
 - **Multimodal images & conversation blackboard**: Both dispatch and follow-up turns accept local images (`images` → native `localImage`, up to 8 PNG/JPEG/WebP/GIF files per turn, ≤ 20 MiB each); built-in session blackboards (`forge_board`) coordinate parallel workers; optional Dragon-Speak tone levels (L0–L3).
 - **Compact & reload-resilient**: Event-driven async waits (`wait-job.mjs`, auto `--timeout 3600` for `max` / `ultra` / `persistent`), `final_answer` purification with paged/tail reads (> 16,000 UTF-16 code units default to head + tail), slimmed streaming previews and `excludeTurns: true` thread resumes.
 
@@ -36,10 +36,14 @@ Codex Forge runs parallel Codex jobs inside Antigravity via the official local `
 
 Download the prebuilt archive from [Releases](https://github.com/concloud0/codex-forge/releases) (includes pure-JS runtime dependencies and prebuilt `dist/monitor.html`) and extract it into Antigravity's plugins folder:
 
-- **Windows**: Extract `codex-forge-v0.1.0.zip` into `%USERPROFILE%\.gemini\config\plugins\` and verify `...\.gemini\config\plugins\codex-forge\plugin.json` exists.
+- **Windows**: Extract `codex-forge-v0.1.0.zip` into `%USERPROFILE%\.gemini\config\plugins\` (or run the PowerShell command below) and verify `...\.gemini\config\plugins\codex-forge\plugin.json` exists:
+  ```powershell
+  Expand-Archive -LiteralPath .\codex-forge-v0.1.0.zip -DestinationPath "$HOME\.gemini\config\plugins"
+  ```
 - **macOS / Linux**:
   ```sh
-  tar -xzf codex-forge-v0.1.0.tar.gz -C ~/.gemini/config/plugins/
+  mkdir -p "$HOME/.gemini/config/plugins"
+  tar -xzf codex-forge-v0.1.0.tar.gz -C "$HOME/.gemini/config/plugins"
   ```
 
 ### Option 2: Install from Source
@@ -64,7 +68,7 @@ node scripts/build-ui.mjs
 > [!IMPORTANT]
 > **Coexisting with Other Codex Plugins & Worktree Leases**
 > - If you also have `agy-whip-codex` or another Codex plugin installed, disable the older plugin or explicitly invoke **`Codex Forge`** / **`/codex-forge`** to avoid tool-routing ambiguity.
-> - Each Codex plugin tracks active worktree leases in its own namespace (`${PLUGIN_DATA}`). **Never reuse a detached worktree managed by another plugin as `cwd`.** Multiple plugins can still run in parallel by creating separate worktrees from the same normal Git repository.
+> - Each Codex plugin tracks active worktree leases in its own namespace. **Never reuse a detached worktree managed by another plugin as `cwd`.** Multiple plugins can still run in parallel by creating separate worktrees from the same normal Git repository.
 
 ---
 
@@ -75,15 +79,15 @@ node scripts/build-ui.mjs
 | **1. Bind session** | Call `open_codex_monitor` with the current Conversation ID as `session_id` to bind the sidebar and verify model, effort, `service_tier` and sandbox ceiling. |
 | **2. Dispatch** | Call `codex_dispatch` (`sandbox: "read-only"` for audits; for parallel writers pass distinct `agent_name`, `worktree: true`, `wait_seconds: 0`, plus optional `expected_base_commit` and `preserve_subdir: true`). |
 | **3. Async wait** | Run the returned `wait-job.mjs` command (`--mode any` or `all` for batches; repeat on `{"keepalive":1}`; use `codex_abort` to interrupt). |
-| **4. Verify & follow up** | Inspect `final_answer` and `git_summary` via `codex_status` (page long replies with `whip_count` + `response_offset`/`response_limit`/`response_tail`); inspect commands and errors on demand via `codex_trace`; continue with `codex_whip` and `expected_whip_count` to guard against stale turns (`TURN_CHANGED`). |
-| **5. Integrate & clean up** | Verify the real diff, integrate changes and call `codex_worktree_cleanup`. `DIRTY` or `ORPHAN` checkouts refuse removal by default and require explicit user authorization plus the single-use confirmation token for `force: true`. |
+| **4. Verify & follow up** | Inspect `final_answer` (and `git_summary` on current writable turns when available) via `codex_status` (replies > 16,000 UTF-16 code units default to head + tail; page with `whip_count` + `response_offset`/`response_limit`/`response_tail`); inspect commands and errors on demand via `codex_trace`; continue with `codex_whip` and `expected_whip_count` to guard against stale turns (`TURN_CHANGED`). |
+| **5. Integrate & clean up** | Verify the real diff, integrate changes and call `codex_worktree_cleanup`. `DIRTY` or `ORPHAN` checkouts refuse removal by default and require explicit user authorization, the `whip_count` returned by the preceding check, and the single-use `confirmation` token (valid for 5 minutes) for `force: true` (the `read-only` sandbox ceiling forbids model-initiated forced cleanup). |
 
 ---
 
 ## Advanced Features & Configuration
 
 - **Local images (`images`)**: Pass up to 8 local images on `codex_dispatch` or `codex_whip`, e.g. `[{"path":"artifacts/ui.png","detail":"high"}]`. Extensions, sizes (≤ 20 MiB) and magic bytes are validated before sending `localImage`; history retains metadata only.
-- **Conversation blackboard (`forge_board`)**: Enabled by default when `session_id` is supplied (pass `enable_board: false` for standalone or negotiation-free slices). Supports `board_pin`, `board_post`, `board_read` and `board_clear`; workers message `overseer` for blockers and a peer or `all` for routine handoffs.
+- **Conversation blackboard (`forge_board`)**: Enabled by default when `session_id` is supplied (pass `enable_board: false` for standalone or negotiation-free slices). Worker threads use `board_read`, `board_post` and `board_pin` via `forge_board` (message `overseer` for blockers and a peer or `all` for routine handoffs); the main MCP server additionally provides `board_clear`.
 - **Full orchestration rules**: See the built-in skill at [skills/codex-forge/SKILL.md](skills/codex-forge/SKILL.md).
 
 ### Environment Variables
@@ -92,7 +96,7 @@ node scripts/build-ui.mjs
 | :--- | :--- |
 | `CODEX_FORGE_ALLOWED_ROOTS` | Absolute writable roots intersected with MCP roots (semicolon-separated on Windows, colon-separated elsewhere). |
 | `CODEX_FORGE_USE_MEMORIES` | Memories are disabled by default; set to `1` to honor local Codex config. |
-| `CODEX_FORGE_DISABLE_UPDATE_CHECK` | Set to `1` to disable GitHub release checks (private repos fail silently). |
+| `CODEX_FORGE_DISABLE_UPDATE_CHECK` | Set to `1` to disable GitHub release checks (private-repository 404 responses are silently cached for 6 hours). |
 | `CODEX_FORGE_UI_HTML` | Path to a custom monitor HTML file (defaults to bundled `dist/monitor.html`). |
 | `CODEX_BINARY_PATH` / `CODEX_HOME` | Override the Codex executable path or configuration directory. |
 
