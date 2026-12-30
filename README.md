@@ -1,17 +1,50 @@
-<img src="assets/logo.svg" width="80" height="80" alt="Codex Forge">
+<p align="center">
+  <img src="assets/logo.svg" width="84" height="84" alt="Codex Forge">
+</p>
 
-# Codex Forge · v0.1.0
+<h1 align="center">Codex Forge</h1>
 
-**简体中文** · [English](README.en.md) · [项目仓库](https://github.com/concloud0/codex-forge)
+<p align="center">
+  <strong>Antigravity 并行 Codex 工作台插件（v0.1.0 · 自用测试版）</strong><br>
+  <strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="https://github.com/concloud0/codex-forge/releases">Releases</a> · <a href="skills/codex-forge/SKILL.md">内置 Skill</a>
+</p>
 
-Codex Forge 是 Antigravity 插件，通过本机官方 `codex app-server --stdio` 并行运行 Codex 任务。每轮任务由独立的后台 runner 执行，宿主热重载时可继续运行。任务记录、完成信号和会话黑板保存在 `${PLUGIN_DATA}`。
+> [!NOTE]
+> **当前状态：个人自用与小范围测试阶段**
+> 本项目为个人基于原版深度改造并独立维护的版本，目前主要用于日常自用与朋友小范围试用验证。交互细节、配置项与内部实现可能随迭代持续调整，暂不提供正式版稳定性或长期兼容承诺；试用中遇到任何问题或建议欢迎随时反馈。
 
-## 安装
+Codex Forge 通过本机官方 `codex app-server --stdio` 在 Antigravity 中并行驱动多个 Codex 任务。每轮执行运行在独立后台进程中（宿主机热重载不中断），任务记录、完成信号与会话黑板均隔离保存在本插件专属的 `${PLUGIN_DATA}` 目录内。
 
-运行预构建插件需要 Node.js ≥ 20、Antigravity、Git 和已登录且支持 `app-server --stdio` 的官方 Codex CLI 或 Desktop。
+---
 
-- **预构建包**　从 [Releases](https://github.com/concloud0/codex-forge/releases) 下载 `codex-forge-v0.1.0.zip` 或 `.tar.gz`，解压至 `~/.gemini/config/plugins/`。确认 `codex-forge/plugin.json` 位于插件目录下。预构建包包含运行依赖和 `dist/monitor.html`。
-- **源码安装**　在 PowerShell 或 macOS / Linux 终端执行以下命令。
+## 核心特性
+
+- **隔离并行工作树**：支持 `worktree: true` 从已提交 `HEAD` 拉起 detached worktree，支持 `expected_base_commit` 基线校验、`preserve_subdir: true` 子目录映射，以及带仓库级锁与二次确认令牌的安全清理机制。
+- **高密度零溢出侧边栏**：可视化切换模型、推理强度、`service_tier` 与沙箱上限；查看实时 6 阶段状态（`launch → checkout → connect → running → snapshot → terminal`）、协议 `tokenUsage` / 缓存命中率 / 上下文占比、彩色 Diff、原文与消毒 Markdown；在 320px / 420px 窄屏下无横向溢出。
+- **多模态图片与会话黑板**：派发与返工均支持本地图片输入（`images` → 原生 `localImage`，每轮最多 8 张 PNG/JPEG/WebP/GIF，单张 ≤ 20 MiB）；内置会话黑板（`forge_board`）支持多 Agent 契约置顶与增量消息协作；支持可选单向龙语（L0–L3）。
+- **省流、抗中断与精准验收**：事件驱动异步等待（`wait-job.mjs`，`max` / `ultra` / `persistent` 自动附带 `--timeout 3600`）；`codex_status` 优先提纯 `final_answer`、支持分页/末页读取与先筛后分页（`running` / `needs_cleanup` / `failed`）；支持流式预览瘦身与 `excludeTurns: true` 低开销续接。
+
+---
+
+## 快速安装
+
+### 运行前提
+- **运行预构建插件**：Node.js ≥ 20、Antigravity、Git，以及已登录且支持 `codex app-server --stdio` 的新版官方 Codex CLI 或 Codex Desktop。
+- **本地跑源码测试**：Node.js ≥ 22.18（推荐 24）并先执行 `npm ci`。
+
+### 方式一：预构建包（推荐，免 `npm ci` / 免构建）
+
+前往 [Releases](https://github.com/concloud0/codex-forge/releases) 下载对应压缩包并解压到 Antigravity 插件目录（内置纯 JS 运行依赖与预编译 `dist/monitor.html`）：
+
+- **Windows**：下载 `codex-forge-v0.1.0.zip`，解压到 `%USERPROFILE%\.gemini\config\plugins\`，确认存在 `...\.gemini\config\plugins\codex-forge\plugin.json`。
+- **macOS / Linux**：下载 `codex-forge-v0.1.0.tar.gz`，执行：
+  ```sh
+  tar -xzf codex-forge-v0.1.0.tar.gz -C ~/.gemini/config/plugins/
+  ```
+
+### 方式二：源码安装
+
+在 PowerShell 或 macOS / Linux 终端执行：
 
 ```sh
 git clone https://github.com/concloud0/codex-forge.git "$HOME/.gemini/config/plugins/codex-forge"
@@ -20,38 +53,54 @@ npm ci
 node scripts/build-ui.mjs
 ```
 
-重载 Antigravity，输入「打开 Codex Forge 侧边栏，检查当前模型和沙箱权限」。可用以下请求验证只读工作流。
+### 启用与开箱试跑
 
-> 让 Codex Forge 以只读模式审查当前 Git diff，按严重程度列出问题和文件位置。完成后核对报告，不改文件。
+1. 重载 Antigravity，在插件管理页确认 **Codex Forge** 已启用。
+2. 在对话里先试一句打开面板并检查设置：
+   > 打开 Codex Forge 侧边栏，检查当前模型和沙箱权限
+3. 再用只读审查验证完整链路：
+   > 让 Codex Forge 以只读模式审查当前 Git diff，按严重程度列出问题和文件位置。完成后核对报告，不改文件。
 
-## 从派发到验收
+> [!IMPORTANT]
+> **多插件共存与 Worktree 边界**
+> - 若本机同时安装过旧版 `agy-whip-codex` 或其他 Codex 插件，建议停用旧插件，或在对话中明确使用 **`Codex Forge`** / **`/codex-forge`**，避免路由歧义。
+> - 各 Codex 插件在各自命名空间内维护活跃 worktree 租约：**请勿将其他插件管理的 detached worktree 目录当作 `cwd` 复用**。若需多插件并行，请从同一个普通 Git 仓库出发，由各插件分别创建独立工作树。
 
-1. **绑定会话**　用当前 Conversation ID 作为 `session_id` 调用 `open_codex_monitor`。侧边栏可设置模型、推理强度、`service_tier` 和沙箱权限上限。列表按任务 ID 增量更新，窄面板内长路径和标题不会撑宽页面。支持查看额度、彩色 Diff、原文与净化后的 Markdown，以及可选的单向龙语（L0–L3）。
-2. **隔离并行写入**　为每个 `codex_dispatch` 设置独立的 `agent_name`、`worktree: true` 和 `wait_seconds: 0`。detached worktree 只含已提交的 HEAD。将 `git rev-parse HEAD` 的结果传给 `expected_base_commit`，基线不符时停止派发。`preserve_subdir: true` 将原 `cwd` 映射为新检出目录中的 `executionCwd`。若必须隔离，写入前核实实际目录、Git common dir 和基线，普通只读或非 Git 任务可能跳过建树。
-3. **等待本轮完成**　运行返回的 `wait-job.mjs` 命令，按 `job_id` 和 `whip_count` 监听文件事件。批量等待支持 `any` / `all`，含 `max`、`ultra` 或 `persistent` 的命令自动加上 `--timeout 3600`。收到 `{"keepalive":1}` 时复用原命令。用 `codex_abort` 中断当前轮。
-4. **验收与返工**　`codex_status` 优先提取 `final_answer`，分离过程消息。超过 16,000 个 UTF-16 代码单元时默认返回首尾。按 `whip_count` 锁定轮次，用 `response_offset`、`response_limit` 翻页或 `response_tail: true` 取末页。检查实际 diff 并运行测试。`codex_whip` 在原线程继续，传 `expected_whip_count` 可拒绝过期反馈（`TURN_CHANGED`）。
-5. **合并后清理**　核对工作区身份与未提交改动，再调用 `codex_worktree_cleanup`。仅在明确授权丢弃改动或移除孤立工作树后使用 `force`。
+---
 
-**多插件并行**　各 Codex 插件在各自的命名空间中跟踪活跃工作树租约。请勿将其他插件管理的 detached worktree 用作 `cwd`。可以从同一个普通 Git 仓库出发，让各插件分别创建独立工作树并行运行。
+## 工作流一览
 
-## 输入、协作与诊断
+| 阶段 | 关键动作与工具 |
+| :--- | :--- |
+| **1. 绑定会话** | 用当前 Conversation ID 调用 `open_codex_monitor` 绑定侧边栏，确认模型、推理强度、`service_tier` 与沙箱权限上限。 |
+| **2. 派发任务** | 调用 `codex_dispatch`（只读任务用 `sandbox: "read-only"`；并行写入加 `agent_name`、`worktree: true`、`wait_seconds: 0`，可传 `expected_base_commit` 与 `preserve_subdir: true`）。 |
+| **3. 后台等待** | 运行返回的 `wait-job.mjs` 命令监听本轮信号（支持单任务或 `--mode any` / `all` 批量等待；收到 `{"keepalive":1}` 原样续等；需中止时调 `codex_abort`）。 |
+| **4. 验收返工** | `codex_status` 读取提纯后的 `final_answer` 与 `git_summary`（长回复 > 16,000 字符默认首尾预览，可用 `whip_count` + `response_offset`/`response_limit`/`response_tail` 翻页）；按需用 `codex_trace` 查命令与错误；返工调 `codex_whip` 并传 `expected_whip_count` 防过期反馈（`TURN_CHANGED`）。 |
+| **5. 合并清理** | 核对实际 diff 并集成代码后调用 `codex_worktree_cleanup`。存在未提交改动（`DIRTY`）或孤儿目录（`ORPHAN`）时默认拒绝，须获明确授权并携带一次性确认令牌方可 `force: true`。 |
 
-- **图片**　派发和返工均接受 `images`，例如 `[{"path":"artifacts/ui.png","detail":"high"}]`。每轮最多 8 张 PNG、JPEG、WebP 或 GIF，每张 ≤ 20 MiB。校验扩展名、大小和文件头后通过 `localImage` 传给 Codex，提示历史仅保留图片元数据。
-- **会话黑板**　显式传入 `session_id` 时默认启用，可用 `enable_board: false` 关闭。`board_pin` 固定契约，`board_post` 留言，`board_read` 按序号增量读取，`board_clear` 选择性清理。工作线程通过 `forge_board` 访问绑定会话，紧急消息发给 `overseer`，普通交接发给目标角色或 `all`。
-- **Git 与筛选**　`git_summary` 提供当前 HEAD、已跟踪改动数、未跟踪文件预览及截断状态。省略 `job_id` 时，`codex_status` 先按 `all`、`running`、`needs_cleanup` 或 `failed` 筛选，再分页。`include_wait_command: true` 覆盖筛选范围内所有运行中的轮次。
-- **协议观测**　按需用 `codex_trace` 查看命令、退出码、补丁和错误。进度流使用轻量预览，单任务最多保留 200 条事件。恢复线程优先发送 `excludeTurns: true`。侧边栏展示协议返回的 `tokenUsage`、缓存命中率、上下文占用、模型改派和上下文压缩诊断。六个阶段为 `launch → checkout → connect → running → snapshot → terminal`，按任务类型跳过不适用阶段。
+---
 
-## 配置与验证
+## 进阶能力与配置
 
-| 环境变量 | 用途 |
-| --- | --- |
-| `CODEX_FORGE_ALLOWED_ROOTS` | 允许写入的绝对目录，与 MCP roots 取交集。Windows 用分号分隔，其他平台用冒号。 |
-| `CODEX_FORGE_USE_MEMORIES` | 默认禁用 memories，设为 `1` 允许采用 Codex 配置。 |
-| `CODEX_FORGE_DISABLE_UPDATE_CHECK` | 设为 `1` 关闭 GitHub Release 检查。 |
-| `CODEX_FORGE_UI_HTML` | 指定自定义面板 HTML 路径。 |
-| `CODEX_BINARY_PATH` / `CODEX_HOME` | 指定 Codex 可执行文件或配置目录。 |
+- **本地图片输入（`images`）**：`codex_dispatch` 与 `codex_whip` 均支持传入本地图片，例如 `[{"path":"artifacts/ui.png","detail":"high"}]`；自动校验扩展名、体积（≤ 20 MiB）与文件头魔数，历史记录仅保留轻量元数据。
+- **会话黑板（`forge_board`）**：传入 `session_id` 时默认开启（单兵或无协商并行可传 `enable_board: false` 关闭）。支持 `board_pin`、`board_post`、`board_read`、`board_clear`；子线程通过 `forge_board` 通信，紧急阻塞发给 `overseer`，常规交接发给目标角色或 `all`。
+- **完整编排规范**：详见插件内置的 [skills/codex-forge/SKILL.md](skills/codex-forge/SKILL.md)。
 
-运行下列源码测试需要 Node.js ≥ 22.18（可用 24），并先执行 `npm ci` 安装开发依赖。
+### 环境变量
+
+| 环境变量 | 说明 |
+| :--- | :--- |
+| `CODEX_FORGE_ALLOWED_ROOTS` | 允许写入的绝对目录白名单（与 MCP roots 取交集；Windows 用 `;` 分隔，其他平台用 `:`）。 |
+| `CODEX_FORGE_USE_MEMORIES` | 默认禁用 Codex memories；设为 `1` 时遵循本机 Codex 配置。 |
+| `CODEX_FORGE_DISABLE_UPDATE_CHECK` | 设为 `1` 关闭 GitHub Release 更新检查（私有仓会自动静默跳过）。 |
+| `CODEX_FORGE_UI_HTML` | 指定自定义侧边栏 HTML 路径（默认直接使用内置 `dist/monitor.html`）。 |
+| `CODEX_BINARY_PATH` / `CODEX_HOME` | 覆盖本机 Codex 可执行文件路径或配置目录。 |
+
+---
+
+## 本地开发与验证
+
+运行下列构建与全量验证需要 **Node.js ≥ 22.18（推荐 24）**，请先执行 `npm ci` 安装开发依赖：
 
 ```sh
 node scripts/build-ui.mjs
@@ -59,8 +108,10 @@ node --no-experimental-strip-types --test tests/*.test.mjs
 node scripts/e2e-ui-browser.mjs --strict-overflow
 ```
 
-浏览器验证需要本地 Chromium、Chrome 或 Edge，可用 `BROWSER_PATH` 指定。完整委派规则见 [内置 Skill](skills/codex-forge/SKILL.md)。
+浏览器 E2E 测试需要本机安装 Chromium、Chrome 或 Microsoft Edge（可通过 `BROWSER_PATH` 手动指定可执行文件）。
 
-## 许可与来源
+---
 
-Codex Forge 最初 fork 自 [kingrichsound/agy-whip-codex](https://github.com/kingrichsound/agy-whip-codex)，沿用 [MIT License](LICENSE)，保留原作者版权声明。第三方组件及语料授权见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
+## 许可与致谢
+
+Codex Forge 最初 fork 自 [kingrichsound/agy-whip-codex](https://github.com/kingrichsound/agy-whip-codex)，沿用 [MIT License](LICENSE) 并完整保留原作者版权声明。第三方依赖与语料归属详见 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。

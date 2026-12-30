@@ -1,17 +1,50 @@
-<img src="assets/logo.svg" width="80" height="80" alt="Codex Forge">
+<p align="center">
+  <img src="assets/logo.svg" width="84" height="84" alt="Codex Forge">
+</p>
 
-# Codex Forge · v0.1.0
+<h1 align="center">Codex Forge</h1>
 
-[简体中文](README.md) · **English** · [Repository](https://github.com/concloud0/codex-forge)
+<p align="center">
+  <strong>Parallel Codex Workbench Plugin for Antigravity (v0.1.0 · Personal Use & Testing)</strong><br>
+  <a href="README.md">简体中文</a> · <strong>English</strong> · <a href="https://github.com/concloud0/codex-forge/releases">Releases</a> · <a href="skills/codex-forge/SKILL.md">Built-in Skill</a>
+</p>
 
-Codex Forge runs parallel Codex jobs in Antigravity through the official local `codex app-server --stdio` interface. Each turn runs in a detached process that survives host hot reloads. Job records, completion signals and conversation blackboards live in `${PLUGIN_DATA}`.
+> [!NOTE]
+> **Status: Personal Use & Small-Group Testing**
+> Codex Forge is an independently maintained, heavily customized fork currently intended for personal daily use and small-group testing. UI details, configuration options and internal protocol adaptations may change quickly between iterations without stability or backward-compatibility guarantees. Feedback and bug reports are welcome.
 
-## Install
+Codex Forge runs parallel Codex jobs inside Antigravity via the official local `codex app-server --stdio` interface. Each turn executes in a detached background process that survives host hot reloads. Job histories, completion signals and conversation blackboards are stored in this plugin's isolated `${PLUGIN_DATA}` directory.
 
-The prebuilt plugin requires Node.js ≥ 20, Antigravity, Git and a signed-in official Codex CLI or Desktop installation with `app-server --stdio` support.
+---
 
-- **Prebuilt package** — Download `codex-forge-v0.1.0.zip` or the `.tar.gz` archive from [Releases](https://github.com/concloud0/codex-forge/releases). Extract it into `~/.gemini/config/plugins/` and check that `codex-forge/plugin.json` sits under that directory. The package includes the runtime dependencies and `dist/monitor.html`.
-- **From source** — Run these commands in PowerShell or a macOS or Linux shell.
+## Highlights
+
+- **Isolated parallel worktrees**: Launch detached Git worktrees from committed `HEAD` (`worktree: true`), pin base commits with `expected_base_commit`, map subdirectories via `preserve_subdir: true`, and clean up safely under repository-level locking and single-use force confirmation tokens.
+- **Zero-overflow sidebar workbench**: Switch models, reasoning effort, `service_tier` and sandbox ceilings live; inspect six-phase progress (`launch → checkout → connect → running → snapshot → terminal`), protocol `tokenUsage` / cache hit rate / context usage, colored diffs, raw or sanitized Markdown, and pre-pagination filters (`running`, `needs_cleanup`, `failed`) with zero horizontal overflow at 320px and 420px.
+- **Multimodal images & conversation blackboard**: Both dispatch and follow-up turns accept local images (`images` → native `localImage`, up to 8 PNG/JPEG/WebP/GIF files per turn, ≤ 20 MiB each); built-in session blackboards (`forge_board`) coordinate parallel workers; optional Dragon-Speak tone levels (L0–L3).
+- **Compact & reload-resilient**: Event-driven async waits (`wait-job.mjs`, auto `--timeout 3600` for `max` / `ultra` / `persistent`), `final_answer` purification with paged/tail reads (> 16,000 UTF-16 code units default to head + tail), slimmed streaming previews and `excludeTurns: true` thread resumes.
+
+---
+
+## Quick Install
+
+### Prerequisites
+- **Prebuilt plugin**: Node.js ≥ 20, Antigravity, Git, and a signed-in official Codex CLI or Desktop installation supporting `codex app-server --stdio`.
+- **Running source tests**: Node.js ≥ 22.18 (24 recommended) after `npm ci`.
+
+### Option 1: Prebuilt Archive (Recommended, no `npm ci` or build step)
+
+Download the prebuilt archive from [Releases](https://github.com/concloud0/codex-forge/releases) (includes pure-JS runtime dependencies and prebuilt `dist/monitor.html`) and extract it into Antigravity's plugins folder:
+
+- **Windows**: Extract `codex-forge-v0.1.0.zip` into `%USERPROFILE%\.gemini\config\plugins\` and verify `...\.gemini\config\plugins\codex-forge\plugin.json` exists.
+- **macOS / Linux**:
+  ```sh
+  tar -xzf codex-forge-v0.1.0.tar.gz -C ~/.gemini/config/plugins/
+  ```
+
+### Option 2: Install from Source
+
+Run in PowerShell or a macOS / Linux shell:
 
 ```sh
 git clone https://github.com/concloud0/codex-forge.git "$HOME/.gemini/config/plugins/codex-forge"
@@ -20,38 +53,54 @@ npm ci
 node scripts/build-ui.mjs
 ```
 
-Reload Antigravity and ask it to open the Codex Forge sidebar. Check the model and sandbox settings, then try a read-only review.
+### Enable & Smoke Test
 
-> Have Codex Forge review the current Git diff in read-only mode. List findings by severity with file locations and verify the report without editing any files.
+1. Reload Antigravity and make sure **Codex Forge** is enabled in Plugins / Customizations.
+2. Open the sidebar and verify your model & sandbox settings:
+   > Open the Codex Forge sidebar and check the current model and sandbox settings.
+3. Try a read-only code review:
+   > Have Codex Forge review the current Git diff in read-only mode. List findings by severity with file locations and verify the report without editing any files.
 
-## Run and verify a job
+> [!IMPORTANT]
+> **Coexisting with Other Codex Plugins & Worktree Leases**
+> - If you also have `agy-whip-codex` or another Codex plugin installed, disable the older plugin or explicitly invoke **`Codex Forge`** / **`/codex-forge`** to avoid tool-routing ambiguity.
+> - Each Codex plugin tracks active worktree leases in its own namespace (`${PLUGIN_DATA}`). **Never reuse a detached worktree managed by another plugin as `cwd`.** Multiple plugins can still run in parallel by creating separate worktrees from the same normal Git repository.
 
-1. **Bind the conversation.** Call `open_codex_monitor` with the current Conversation ID as `session_id`. The sidebar controls the model, reasoning effort, `service_tier` and sandbox ceiling. Keyed job rows update in place and long titles and paths fit narrow panels without horizontal page overflow. Inspect quotas, colored diffs and raw or sanitized Markdown replies. Optional Dragon-Speak levels L0–L3 apply to outbound instructions.
-2. **Isolate parallel writers.** Give each `codex_dispatch` a distinct `agent_name` and set `worktree: true` and `wait_seconds: 0`. A detached worktree starts from committed HEAD only. Pass the output of `git rev-parse HEAD` as `expected_base_commit` to reject a different base. Set `preserve_subdir: true` to map the original `cwd` to its matching `executionCwd` in the checkout. When isolation is required, verify the actual directory, Git common directory and base before writing. Ordinary read-only or non-Git jobs can skip checkout.
-3. **Wait for the turn.** Run the returned `wait-job.mjs` command. It watches completion events for the specified `job_id` and `whip_count`. Batch waits support `any` and `all`. Commands covering `max`, `ultra` or `persistent` effort automatically include `--timeout 3600`. Repeat the command on `{"keepalive":1}`. Use `codex_abort` to interrupt a turn.
-4. **Review and follow up.** `codex_status` prefers `final_answer` and separates progress messages. Replies over 16,000 UTF-16 code units default to a head and tail preview. Pin `whip_count` and page with `response_offset` and `response_limit` or request `response_tail: true`. Inspect the actual diff and run tests. Continue the thread with `codex_whip` and supply `expected_whip_count` to reject stale feedback with `TURN_CHANGED`.
-5. **Clean up after merging.** Check workspace identity and pending changes before calling `codex_worktree_cleanup`. Use `force` only with explicit authorization to discard changes or remove an orphaned checkout.
+---
 
-**Using multiple Codex plugins.** Each plugin tracks active worktree leases in its own namespace. Never reuse a detached worktree managed by another plugin as `cwd`. Plugins can run in parallel by creating separate worktrees from the same normal Git repository.
+## Workflow Overview
 
-## Inputs, collaboration and diagnostics
+| Stage | Key Actions & Tools |
+| :--- | :--- |
+| **1. Bind session** | Call `open_codex_monitor` with the current Conversation ID as `session_id` to bind the sidebar and verify model, effort, `service_tier` and sandbox ceiling. |
+| **2. Dispatch** | Call `codex_dispatch` (`sandbox: "read-only"` for audits; for parallel writers pass distinct `agent_name`, `worktree: true`, `wait_seconds: 0`, plus optional `expected_base_commit` and `preserve_subdir: true`). |
+| **3. Async wait** | Run the returned `wait-job.mjs` command (`--mode any` or `all` for batches; repeat on `{"keepalive":1}`; use `codex_abort` to interrupt). |
+| **4. Verify & follow up** | Inspect `final_answer` and `git_summary` via `codex_status` (page long replies with `whip_count` + `response_offset`/`response_limit`/`response_tail`); inspect commands and errors on demand via `codex_trace`; continue with `codex_whip` and `expected_whip_count` to guard against stale turns (`TURN_CHANGED`). |
+| **5. Integrate & clean up** | Verify the real diff, integrate changes and call `codex_worktree_cleanup`. `DIRTY` or `ORPHAN` checkouts refuse removal by default and require explicit user authorization plus the single-use confirmation token for `force: true`. |
 
-- **Images.** Both dispatch and follow-up accept `images` such as `[{"path":"artifacts/ui.png","detail":"high"}]`. Supply up to eight local PNG, JPEG, WebP or GIF files per turn, each ≤ 20 MiB. Forge checks extensions, sizes and file signatures before sending `localImage` input. Prompt history stores only image metadata.
-- **Conversation blackboard.** An explicit `session_id` enables the board by default. Set `enable_board: false` to opt out. Pin contracts with `board_pin`, post messages with `board_post`, read incrementally by sequence with `board_read` and remove selected entries with `board_clear`. Workers use `forge_board` in their assigned conversation. Address urgent requests to `overseer` and routine handoffs to a peer or `all`.
-- **Git and filtering.** The structured `git_summary` reports HEAD, tracked changes, untracked file previews and truncation flags. Without a `job_id`, `codex_status` applies `all`, `running`, `needs_cleanup` or `failed` before pagination. Set `include_wait_command: true` to cover every running turn matching the filter.
-- **Protocol observability.** Inspect commands, exit codes, patches and errors with `codex_trace`. Lightweight previews keep streams compact, with up to 200 retained events per job. Thread resume requests use `excludeTurns: true` when supported. The sidebar shows protocol `tokenUsage`, cache hit rate, context usage, model rerouting and compaction diagnostics. The six phases are `launch → checkout → connect → running → snapshot → terminal`. Jobs skip phases that do not apply.
+---
 
-## Configuration and verification
+## Advanced Features & Configuration
+
+- **Local images (`images`)**: Pass up to 8 local images on `codex_dispatch` or `codex_whip`, e.g. `[{"path":"artifacts/ui.png","detail":"high"}]`. Extensions, sizes (≤ 20 MiB) and magic bytes are validated before sending `localImage`; history retains metadata only.
+- **Conversation blackboard (`forge_board`)**: Enabled by default when `session_id` is supplied (pass `enable_board: false` for standalone or negotiation-free slices). Supports `board_pin`, `board_post`, `board_read` and `board_clear`; workers message `overseer` for blockers and a peer or `all` for routine handoffs.
+- **Full orchestration rules**: See the built-in skill at [skills/codex-forge/SKILL.md](skills/codex-forge/SKILL.md).
+
+### Environment Variables
 
 | Environment variable | Purpose |
-| --- | --- |
-| `CODEX_FORGE_ALLOWED_ROOTS` | Absolute writable roots intersected with MCP roots. Separate paths with semicolons on Windows and colons elsewhere. |
-| `CODEX_FORGE_USE_MEMORIES` | Memories are disabled by default. Set to `1` to honor Codex settings. |
-| `CODEX_FORGE_DISABLE_UPDATE_CHECK` | Set to `1` to turn off GitHub release checks. |
-| `CODEX_FORGE_UI_HTML` | Path to a custom monitor HTML file. |
-| `CODEX_BINARY_PATH` / `CODEX_HOME` | Codex executable or configuration directory. |
+| :--- | :--- |
+| `CODEX_FORGE_ALLOWED_ROOTS` | Absolute writable roots intersected with MCP roots (semicolon-separated on Windows, colon-separated elsewhere). |
+| `CODEX_FORGE_USE_MEMORIES` | Memories are disabled by default; set to `1` to honor local Codex config. |
+| `CODEX_FORGE_DISABLE_UPDATE_CHECK` | Set to `1` to disable GitHub release checks (private repos fail silently). |
+| `CODEX_FORGE_UI_HTML` | Path to a custom monitor HTML file (defaults to bundled `dist/monitor.html`). |
+| `CODEX_BINARY_PATH` / `CODEX_HOME` | Override the Codex executable path or configuration directory. |
 
-The source tests below require Node.js ≥ 22.18 (including 24). Run `npm ci` first to install development dependencies.
+---
+
+## Local Development & Verification
+
+The source test commands below require **Node.js ≥ 22.18 (24 recommended)**. Run `npm ci` first to install development dependencies:
 
 ```sh
 node scripts/build-ui.mjs
@@ -59,8 +108,10 @@ node --no-experimental-strip-types --test tests/*.test.mjs
 node scripts/e2e-ui-browser.mjs --strict-overflow
 ```
 
-Browser checks require local Chromium, Chrome or Edge. Set `BROWSER_PATH` to select an executable. See the [built-in skill](skills/codex-forge/SKILL.md) for the full delegation workflow.
+Browser E2E checks require local Chromium, Chrome or Microsoft Edge (`BROWSER_PATH` can override executable detection).
 
-## License and origin
+---
 
-Codex Forge was originally forked from [kingrichsound/agy-whip-codex](https://github.com/kingrichsound/agy-whip-codex) under the [MIT License](LICENSE). The original copyright notice is preserved. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for component and corpus licenses.
+## License & Attribution
+
+Codex Forge was originally forked from [kingrichsound/agy-whip-codex](https://github.com/kingrichsound/agy-whip-codex) under the [MIT License](LICENSE), preserving the original copyright notice. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party component and corpus licenses.
