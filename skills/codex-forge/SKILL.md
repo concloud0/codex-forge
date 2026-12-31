@@ -13,27 +13,11 @@ description: >-
 
 # Codex Forge Workflow
 
-Use this skill only when the user explicitly asks to involve Codex (or an
-unambiguous alias for Codex in the current collaboration context) to delegate
-work, follow up on an existing Codex task, run a Codex-assisted review,
-co-design or get a second opinion, open the Codex monitor panel, or change
-Codex Forge Dragon-Speak. Keep generic model talk (e.g., "explain in GPT style",
-"what do you think", or ambiguous casual mentions) in the current conversation.
+Trigger only on explicit Codex requests (see frontmatter). Keep generic model talk (e.g., "explain in GPT style", "what do you think", or ambiguous casual mentions) in the current conversation; clarify ambiguous requests before dispatching.
 
-Antigravity namespaces declared plugins as `<plugin-name>_<server-key>`.
-Use only the `codex-forge_forge` tools for this workflow. When Codex Forge
-and another Codex plugin are installed, prefer explicit `Codex Forge` or
-`/codex-forge` triggers. Clarify ambiguous requests before dispatching.
-Never substitute a similarly named tool from another plugin.
+Antigravity namespaces declared plugins as `<plugin-name>_<server-key>`. Use only the `codex-forge_forge` tools (server key `forge`) and never substitute a similarly named tool from another plugin. When another Codex plugin is also installed, prefer explicit `Codex Forge` or `/codex-forge` triggers.
 
-The plugin proxies the official native `codex app-server --stdio` runtime,
-applies the user's saved
-settings (initially `gpt-6.2-sol` with `high` reasoning effort), enforces the
-sidebar sandbox ceiling on every turn, and streams live progress into the side
-pane.
-
-The plugin's MCP server key is `forge`. Respect the host's configured workspace
-roots (`CODEX_FORGE_ALLOWED_ROOTS`) and memories policy (`CODEX_FORGE_USE_MEMORIES`).
+The plugin proxies the official native `codex app-server --stdio` runtime, applies the user's saved settings (initially `gpt-6.2-sol` with `high` reasoning effort), enforces the sidebar sandbox ceiling on every turn, and streams live progress into the side pane. Respect the host's configured workspace roots (`CODEX_FORGE_ALLOWED_ROOTS`) and memories policy (`CODEX_FORGE_USE_MEMORIES`).
 
 ## Mounted MCP Tools
 
@@ -46,10 +30,10 @@ roots (`CODEX_FORGE_ALLOWED_ROOTS`) and memories policy (`CODEX_FORGE_USE_MEMORI
   - Pass `sandbox: "read-only"` for research, Code Review, or Co-Design / Second-Opinion requests.
   - **Prompt vs `developer_instructions`**: Put thread-wide role and behavioral invariants in `developer_instructions` (cannot be replaced by `codex_whip`); put turn-specific contracts in `prompt` (goal/decision, exact entry files & scope, non-goals, verification commands, and expected handoff summary).
   - **Blackboard (`enable_board`)**: The server enables the board by default when `session_id` is passed explicitly. Pass `enable_board: false` for standalone single-worker jobs (Track A, B, or C) and for static decoupled parallel slices whose contract is already frozen with no expected mid-flight negotiation (put the frozen contract in Git files or each `prompt` and skip `board_pin`). Enable `enable_board: true` when parallel workers need mid-flight Q&A, live cross-worktree contract updates, or multi-hop handoffs. For strict read-only jobs that need existing board contracts, keep `enable_board: false`, read the board yourself via `board_read`, and include the relevant excerpt in `prompt`.
-- `codex_whip`: Sends a follow-up turn on an existing Codex thread (`job_id`, `session_id`, `prompt`, optional `expected_whip_count`, `images`, `model`, `reasoning_effort`, `service_tier`, `wait_seconds`), reapplies the current sandbox ceiling, increments the whip counter, and rejects stale feedback with `TURN_CHANGED` when `expected_whip_count` does not match.
-- `codex_status`: Reads the job status, purified final Codex response (`final_answer` preferred), structured Git verification summary, and token/timing metadata. Supports `whip_count`, `response_offset`, `response_limit`, and `response_tail` for turn-scoped and paged reads (long replies >16,000 chars default to head + tail). Omit `job_id` to list jobs with optional pre-pagination `filter: "all" | "running" | "needs_cleanup" | "failed"` and `include_wait_command` (`wait_mode: "any" | "all"`).
+- `codex_whip`: Sends a follow-up turn on an existing Codex thread (`job_id`, `session_id`, `prompt`, optional `expected_whip_count`, `images`, `model`, `reasoning_effort`, `service_tier`, `wait_seconds`), reapplies the current sandbox ceiling, increments the whip counter, and rejects stale feedback with `TURN_CHANGED` when `expected_whip_count` does not match. Passing `model` or `reasoning_effort` updates the job's recorded setting for subsequent turns; `service_tier` overrides only that rework turn.
+- `codex_status`: Reads the job status, purified final Codex response (`final_answer` preferred), structured `git_summary` (on current writable turns when available), and token/timing metadata. Supports `whip_count`, `response_offset`, `response_limit`, and `response_tail` for single-job turn-scoped and paged reads (long replies >16,000 UTF-16 code units default to head + tail). Omit `job_id` to filter jobs (`filter: "all" | "running" | "needs_cleanup" | "failed"`) and list the top 15 matches, with optional `include_wait_command` (`wait_mode: "any" | "all"`).
 - `codex_trace(job_id, ...)` reads timestamped execution events on demand. Supports `types: ["cmd", "patch", "tool", "search", "error"]`, `whip_count`, `tail: true`, `after_seq`, and legacy `offset`/`limit` (default 30, max 100) to inspect commands, exit codes, touched file paths, tool calls, and errors.
-- `codex_abort`: Sends a native `turn/interrupt` signal to stop a running job.
+- `codex_abort`: Requests interruption of a running job (`turn/interrupt` or runner abort depending on state); always verify the resulting terminal status via `codex_status` (an already-finishing turn may still end as `completed`).
 - `codex_worktree_cleanup(job_id, session_id)` removes a terminal job's detached worktree under a repository-level lock. Call without force first. For `DIRTY` or `ORPHAN`, obtain explicit user authorization to discard changes or remove the orphaned worktree before retrying with `force: true`, the returned `whip_count` and the single-use `confirmation` token (valid for five minutes). Read-only mode forbids force.
 - `board_pin(session_id, key, title, content)` publishes a shared contract. `board_read(session_id, since_seq?, limit?)` reads it and the message feed. `board_post(session_id, body, type?, to?, from?)` posts a message. `board_clear(session_id, target?, pin_keys?, message_seqs?, before_seq?)` clears all pins and messages (default), clears one section (`target: "pins" | "messages"`), or selectively unpins contracts (`pin_keys`) and deletes messages (`message_seqs` or `before_seq` while keeping `seq` monotonic). Every board call requires the current Conversation ID.
 
@@ -66,28 +50,26 @@ roots (`CODEX_FORGE_ALLOWED_ROOTS`) and memories policy (`CODEX_FORGE_USE_MEMORI
 
 Each Codex plugin tracks active worktree leases in its own namespace. Never reuse a detached worktree managed by another plugin as `cwd`. Separate worktrees from the same normal Git repository can run in parallel.
 
-1. Identify independent slices of work. When using the blackboard (`enable_board: true`), use `board_pin` with the current `session_id` to record interface contracts, file ownership, and the checks each worker should run. For static decoupled slices with a frozen contract and no expected mid-flight negotiation, skip `board_pin`, pass `enable_board: false`, and place the contract in Git files or each worker's `prompt`.
+1. Identify independent slices of work. Apply the `enable_board` policy above: when `enable_board: true`, use `board_pin` with `session_id` to record interface contracts, file ownership, and checks; for static decoupled slices, pass `enable_board: false` and put the frozen contract in Git files or each worker's `prompt`.
 2. Dispatch each slice with the same `session_id`, a distinct `agent_name`, and `wait_seconds: 0`. Set `worktree: true` for concurrent Git writers (and include Track B #2's pre-edit hard-isolation guard in each writer's `prompt` whenever isolation is a hard requirement). Each writer starts at the repository's committed `HEAD` in a detached worktree. Include any required uncommitted context in the task specification. Read-only jobs and non-Git directories skip worktree creation.
-3. When using the blackboard, tell each worker to read the pinned contracts, post `question` or `blocker` with `to: "overseer"` only when mid-turn attention from the `overseer` role is needed (or an urgent handoff that must wake an idle peer before turn end), and post routine ready-for-review `handoff` messages with `to: "all"` or the target peer role so `wait-job.mjs` waits for `completed` instead of firing premature `board_alert` wakeups. After posting a `question` or `blocker`, allow at most one bounded short wait plus a `board_read` re-check for an imminent contract update—forbid unbounded polling; if human input is required or no update arrives, end the turn and yield for `codex_whip`. The thread's `forge_board` tools use its locked conversation and role. Use raw role names such as `backend` and `overseer` as `to` values. The sidebar displays these as mentions. `enable_board` defaults to true when `session_id` is supplied explicitly.
-4. Wait on all current turns in one command. Use `--mode any` to review whichever finishes first or `--mode all` for a shared checkpoint.
+3. When using the blackboard, tell each worker to read the pinned contracts, post `question` or `blocker` with `to: "overseer"` only when mid-turn attention from the `overseer` role is needed (or an urgent handoff that must wake an idle peer before turn end), and post routine ready-for-review `handoff` messages with `to: "all"` or the target peer role so `wait-job.mjs` waits for `completed` instead of firing premature `board_alert` wakeups. After posting a `question` or `blocker`, allow at most one bounded short wait plus a `board_read` re-check for an imminent contract update—forbid unbounded polling; if human input is required or no update arrives, end the turn and yield for `codex_whip`. The thread's `forge_board` tools use its locked conversation and role. Use raw role names such as `backend` and `overseer` as `to` values (displayed as mentions in the sidebar).
+4. Wait on all current turns in one command. Prefer `codex_status(session_id, include_wait_command=true, wait_mode="any"|"all")` to generate the command automatically, or assemble it from the dispatch response's waiter path and data directory:
 
    ```text
    node <waiter-path> --data-dir <data-dir> --jobs cx_backend:0,cx_frontend:0 --mode any
    ```
 
-   Reuse the waiter path and data directory from the dispatch response. Append `--board-session <conversation-id> --board-since <seq>` to wake for a newer message to `overseer`, a question, or a blocker. On `trigger: "board_alert"`, read the board, handle the alert, and advance the cursor past the last message handled. When paging an incremental read, advance from the last returned message's `seq`.
-
-   Copy `--keepalive-until` from the dispatch response when present. On exit 0 with `{"keepalive":1}`, immediately rerun the same `wait-job.mjs` command with the latest `--board-since` and original `--keepalive-until`. Send no user-facing text and do not call `codex_status`.
+   When assembling a batch command manually for `max` / `ultra` / `persistent` turns, append `--timeout 3600` (`wait-job.mjs` defaults to `900`). Append `--board-session <conversation-id> --board-since <seq>` to wake for a newer message to `overseer`, a question, or a blocker. On `trigger: "board_alert"`, read the board, handle the alert, and advance the cursor past the last message handled (when paging an incremental read, advance from the last returned message's `seq`). Copy `--keepalive-until` when present and follow the keepalive rule in **Wait for Completion** below.
 5. A board post is asynchronous and `board_pin` updates are visible only to workers that re-read the board (never pushed to running turns). To wake an idle `@agent` worker—including concurrent workers that finished against an older pin—use `codex_whip` with its `job_id` and the same `session_id`, telling it which message or pin to read. Cap automated handoffs at two hops by default and three at most. At the cap, handle the work directly or report the blocker.
-6. Inspect each worktree's changes, integrate them into the original repository, and verify the combined result. After merging, call `codex_worktree_cleanup` for each job. The server serializes cleanup per repository. Check each result and report any remaining worktrees and why cleanup failed.
+6. Inspect each worktree's changes, integrate them into the original repository, verify the combined result, and clean up each job using `codex_worktree_cleanup` (serialized per repository; follow the force-authorization rules above and report any remaining worktrees).
 
 ## Wait for Completion
 
-1. If `codex_dispatch` or `codex_whip` returns `status: running`, copy the complete `node .../scripts/wait-job.mjs --data-dir ... --job ... --whip ...` command from the reply. The whip number selects the current turn's completion signal. High-effort turns (`max` / `ultra` / `persistent`) auto-include `--timeout 3600` on integrated backends (append `--timeout 3600` manually if a legacy backend omits it).
+1. If `codex_dispatch` or `codex_whip` returns `status: running`, copy the complete `node .../scripts/wait-job.mjs --data-dir ... --job ... --whip ...` command from the reply. The whip number selects the current turn's completion signal. Generated commands auto-include `--timeout 3600` for high-effort turns (`max` / `ultra` / `persistent`); if constructing a manual command, append `--timeout 3600` explicitly because `wait-job.mjs` defaults to `900`.
 2. Run the command in the background with Antigravity's `run_command`, using `WaitMsBeforeAsync=500` and `NotificationTimeoutSeconds=600`.
 3. While waiting, continue independent work if available. Otherwise stop calling tools and await the reactive completion notification. Do not poll job status.
-4. On exit 0 with `{"keepalive":1}`, send no user-facing text and do not call `codex_status`. Immediately rerun the exact same `wait-job.mjs` command as in step 2.
-5. After the waiter reports a terminal status, call `codex_status(job_id, session_id, whip_count?)` once to read the final result. If a long reply is truncated (`truncated: true`), page the omitted section via `codex_status(..., response_offset, response_limit)` or `response_tail: true` (or fall back to `<data-dir>/jobs.json` on legacy backends) rather than guessing omitted sections. If the waiter exits with code 2, check the job once and start a new waiter if it is still running. On exit 1, inspect the waiter error and check `codex_status` once before retrying with corrected arguments.
+4. On exit 0 with `{"keepalive":1}`, send no user-facing text and do not call `codex_status`. Immediately rerun the exact same `wait-job.mjs` command (preserving `--keepalive-until` and using the latest `--board-since` when watching a board) as in step 2.
+5. After the waiter reports a terminal status, call `codex_status(job_id, session_id, whip_count?)` once to read the final result. If a long reply is truncated (`truncated: true`), page the omitted section via `codex_status(..., response_offset, response_limit)` or `response_tail: true` rather than guessing omitted sections. If the waiter exits with code 2, check the job once and start a new waiter if it is still running. On exit 1, inspect the waiter error and check `codex_status` once before retrying with corrected arguments.
 
 ## Choose the Right Track
 

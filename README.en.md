@@ -20,9 +20,9 @@ Codex Forge runs parallel Codex jobs inside Antigravity via the official local `
 ## Highlights
 
 - **Isolated parallel worktrees**: Launch detached Git worktrees from committed `HEAD` (`worktree: true`), pin base commits with `expected_base_commit`, map subdirectories via `preserve_subdir: true`, and clean up safely under repository-level locking and single-use force confirmation tokens.
-- **Zero-overflow sidebar workbench**: Configure defaults for new jobs (model, reasoning effort, `service_tier` and sandbox ceiling) and watch live progress across the six internal phases (`launch → checkout → connect → running → snapshot → terminal`, where `checkout` runs conditionally and `terminal` is shown via completed/failed/aborted job status), plus protocol `tokenUsage` / cache hit rate / context usage, colored diffs, raw or sanitized Markdown, and pre-pagination filters (`running`, `needs_cleanup`, `failed`) with zero horizontal overflow at 320px and 420px.
+- **Zero-overflow sidebar workbench**: Configure defaults for new jobs (model, reasoning effort, `service_tier` and sandbox ceiling) and watch live stage progress, protocol `tokenUsage` / cache hit rate / context usage, colored diffs, raw or sanitized Markdown, and status-filtered job lists (`running`, `needs_cleanup`, `failed`) with zero horizontal overflow at 320px and 420px.
 - **Multimodal images & conversation blackboard**: Both dispatch and follow-up turns accept local images (`images` → native `localImage`, up to 8 PNG/JPEG/WebP/GIF files per turn, ≤ 20 MiB each); built-in session blackboards (`forge_board`) coordinate parallel workers; optional Dragon-Speak tone levels (L0–L3).
-- **Compact & reload-resilient**: Event-driven async waits (`wait-job.mjs`, auto `--timeout 3600` for `max` / `ultra` / `persistent`), `final_answer` purification with paged/tail reads (> 16,000 UTF-16 code units default to head + tail), slimmed streaming previews and `excludeTurns: true` thread resumes.
+- **Compact & reload-resilient**: Event-driven async waits (`wait-job.mjs`, auto `--timeout 3600` for `max` / `ultra` / `persistent`), `final_answer` purification with single-job paged/tail reads (> 16,000 UTF-16 code units default to head + tail) and status-filtered top-15 job listing, slimmed streaming previews and `excludeTurns: true` thread resumes.
 
 ---
 
@@ -77,10 +77,10 @@ node scripts/build-ui.mjs
 | Stage | Key Actions & Tools |
 | :--- | :--- |
 | **1. Bind session** | Call `open_codex_monitor` with the current Conversation ID as `session_id` to bind the sidebar and verify model, effort, `service_tier` and sandbox ceiling. |
-| **2. Dispatch** | Call `codex_dispatch` (`sandbox: "read-only"` for audits; for parallel writers pass distinct `agent_name`, `worktree: true`, `wait_seconds: 0`, plus optional `expected_base_commit` and `preserve_subdir: true`). |
-| **3. Async wait** | Run the returned `wait-job.mjs` command (`--mode any` or `all` for batches; repeat on `{"keepalive":1}`; use `codex_abort` to interrupt). |
-| **4. Verify & follow up** | Inspect `final_answer` (and `git_summary` on current writable turns when available) via `codex_status` (replies > 16,000 UTF-16 code units default to head + tail; page with `whip_count` + `response_offset`/`response_limit`/`response_tail`); inspect commands and errors on demand via `codex_trace`; continue with `codex_whip` and `expected_whip_count` to guard against stale turns (`TURN_CHANGED`). |
-| **5. Integrate & clean up** | Verify the real diff, integrate changes and call `codex_worktree_cleanup`. `DIRTY` or `ORPHAN` checkouts refuse removal by default and require explicit user authorization, the `whip_count` returned by the preceding check, and the single-use `confirmation` token (valid for 5 minutes) for `force: true` (the `read-only` sandbox ceiling forbids model-initiated forced cleanup). |
+| **2. Dispatch** | Call `codex_dispatch` (pass `sandbox: "read-only"` and `enable_board: false` for strict read-only audits; for parallel writers pass distinct `agent_name`, `worktree: true`, `wait_seconds: 0`, plus optional `expected_base_commit` and `preserve_subdir: true`). |
+| **3. Async wait** | Run the returned `wait-job.mjs` command (`--mode any` or `all` for batches; repeat on `{"keepalive":1}`; use `codex_abort` to request interruption and verify terminal status). |
+| **4. Verify & follow up** | Inspect `final_answer` (and `git_summary` on current writable turns when available) via `codex_status` (replies > 16,000 UTF-16 code units default to head + tail; page with `whip_count` + `response_offset`/`response_limit`/`response_tail`; omit `job_id` to filter and list the top 15 jobs); inspect commands and errors on demand via `codex_trace`; continue with `codex_whip` and `expected_whip_count` to guard against stale turns (`TURN_CHANGED`). |
+| **5. Integrate & clean up** | Verify the real diff, integrate changes and call `codex_worktree_cleanup`. `DIRTY` checkouts (uncommitted or ignored files, unmerged commits, initialized submodules, or unsafe Git filters) and `ORPHAN` directories refuse removal by default and require explicit user authorization, the `whip_count` returned by the preceding check, and the single-use `confirmation` token (valid for 5 minutes) for `force: true` (the `read-only` sandbox ceiling forbids model-initiated forced cleanup). |
 
 ---
 

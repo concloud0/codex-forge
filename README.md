@@ -20,9 +20,9 @@ Codex Forge 通过本机官方 `codex app-server --stdio` 在 Antigravity 中并
 ## 核心特性
 
 - **隔离并行工作树**：支持 `worktree: true` 从已提交 `HEAD` 拉起 detached worktree，支持 `expected_base_commit` 基线校验、`preserve_subdir: true` 子目录映射，以及带仓库级锁与二次确认令牌的安全清理机制。
-- **高密度零溢出侧边栏**：配置新任务的默认模型、推理强度、`service_tier` 与沙箱上限；实时查看执行进度（内部 6 阶段 `launch → checkout → connect → running → snapshot → terminal`，其中 `checkout` 按需执行、终态通过完成/失败/中止状态展示）、协议 `tokenUsage` / 缓存命中率 / 上下文占比、彩色 Diff、原文与消毒 Markdown；在 320px / 420px 窄屏下无横向溢出。
+- **高密度零溢出侧边栏**：配置新任务的默认模型、推理强度、`service_tier` 与沙箱上限；实时查看执行阶段进度、协议 `tokenUsage` / 缓存命中率 / 上下文占比、彩色 Diff、原文与消毒 Markdown，并支持按状态筛选任务列表（`running` / `needs_cleanup` / `failed`）；在 320px / 420px 窄屏下无横向溢出。
 - **多模态图片与会话黑板**：派发与返工均支持本地图片输入（`images` → 原生 `localImage`，每轮最多 8 张 PNG/JPEG/WebP/GIF，单张 ≤ 20 MiB）；内置会话黑板（`forge_board`）支持多 Agent 契约置顶与增量消息协作；支持可选单向龙语（L0–L3）。
-- **省流、抗中断与精准验收**：事件驱动异步等待（`wait-job.mjs`，`max` / `ultra` / `persistent` 自动附带 `--timeout 3600`）；`codex_status` 优先提纯 `final_answer`、支持分页/末页读取与先筛后分页（`running` / `needs_cleanup` / `failed`）；支持流式预览瘦身与 `excludeTurns: true` 低开销续接。
+- **省流、抗中断与精准验收**：事件驱动异步等待（`wait-job.mjs`，`max` / `ultra` / `persistent` 自动附带 `--timeout 3600`）；`codex_status` 优先提纯 `final_answer` 并支持单条回复分页/末页读取（超 16,000 个 UTF-16 代码单元默认首尾预览），列表模式按状态筛选后展示前 15 条；支持流式预览瘦身与 `excludeTurns: true` 低开销续接。
 
 ---
 
@@ -77,10 +77,10 @@ node scripts/build-ui.mjs
 | 阶段 | 关键动作与工具 |
 | :--- | :--- |
 | **1. 绑定会话** | 用当前 Conversation ID 调用 `open_codex_monitor` 绑定侧边栏，确认模型、推理强度、`service_tier` 与沙箱权限上限。 |
-| **2. 派发任务** | 调用 `codex_dispatch`（只读任务用 `sandbox: "read-only"`；并行写入加 `agent_name`、`worktree: true`、`wait_seconds: 0`，可传 `expected_base_commit` 与 `preserve_subdir: true`）。 |
-| **3. 后台等待** | 运行返回的 `wait-job.mjs` 命令监听本轮信号（支持单任务或 `--mode any` / `all` 批量等待；收到 `{"keepalive":1}` 原样续等；需中止时调 `codex_abort`）。 |
-| **4. 验收返工** | `codex_status` 读取提纯后的 `final_answer`（并在当前可写轮次且摘要可用时返回 `git_summary`；超过 16,000 个 UTF-16 代码单元默认首尾预览，可用 `whip_count` + `response_offset`/`response_limit`/`response_tail` 翻页）；按需用 `codex_trace` 查命令与错误；返工调 `codex_whip` 并传 `expected_whip_count` 防过期反馈（`TURN_CHANGED`）。 |
-| **5. 合并清理** | 核对实际 diff 并集成代码后调用 `codex_worktree_cleanup`。存在未提交改动（`DIRTY`）或孤儿目录（`ORPHAN`）时默认拒绝，须获明确授权并同时传入上次检查返回的 `whip_count` 与 5 分钟有效的一次性 `confirmation` 令牌方可 `force: true`（侧边栏 `read-only` 上限下禁止模型强制清理）。 |
+| **2. 派发任务** | 调用 `codex_dispatch`（严格只读任务传 `sandbox: "read-only"` 与 `enable_board: false`；并行写入加 `agent_name`、`worktree: true`、`wait_seconds: 0`，可传 `expected_base_commit` 与 `preserve_subdir: true`）。 |
+| **3. 后台等待** | 运行返回的 `wait-job.mjs` 命令监听本轮信号（支持单任务或 `--mode any` / `all` 批量等待；收到 `{"keepalive":1}` 原样续等；需中止时调 `codex_abort` 并核验终态）。 |
+| **4. 验收返工** | `codex_status` 读取提纯后的 `final_answer`（当前可写轮次且摘要可用时返回 `git_summary`；超 16,000 个 UTF-16 代码单元默认首尾预览，可用 `whip_count` + `response_offset`/`response_limit`/`response_tail` 翻页；省略 `job_id` 则按状态筛选并列出前 15 条）；按需用 `codex_trace` 查命令与错误；返工调 `codex_whip` 并传 `expected_whip_count` 防过期反馈（`TURN_CHANGED`）。 |
+| **5. 合并清理** | 核对实际 diff 并集成代码后调用 `codex_worktree_cleanup`。存在未提交/被忽略文件、未合并提交、已初始化子模块或受限 Git filter（`DIRTY`），或孤儿目录（`ORPHAN`）时默认拒绝，须获明确授权并同时传入上次检查返回的 `whip_count` 与 5 分钟有效的一次性 `confirmation` 令牌方可 `force: true`（侧边栏 `read-only` 上限下禁止模型强制清理）。 |
 
 ---
 
